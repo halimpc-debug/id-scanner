@@ -99,6 +99,24 @@ function parseMrz(text){
   }
   return out;
 }
+// Printed fields: card number on the front, "Nom" and "Prénom(s)" on the back
+function parsePrinted(text){
+  const out={};
+  for(const l of toLatin(text).split('\n')){
+    let m=!/<|DZA/.test(l)&&l.match(/(?:^|[^\d.])(\d{9})(?![\d.])/);
+    if(m)out.card=m[1];
+    m=l.match(/(?:^|\s)[Nn][Oo0][Mm]\s*[:;.]+\s*([A-Z][A-Z' -]*[A-Z])/);
+    if(m)out.last=m[1];
+    m=l.match(/[Pp][Rr]\S{0,2}[Nn][Oo0][Mm]\S*\s+([A-Z][A-Z' -]*[A-Z])/);
+    if(m)out.first=m[1];
+  }
+  for(const k of ['last','first'])if(out[k])out[k]=out[k].replace(/( [A-Z])+$/,'');
+  // birth date on the front: its year ends with digits 3-5 of the national ID
+  const id=findId(text);
+  if(id)for(const m of toLatin(text).matchAll(/((?:19|20)\d\d)[.,](\d\d)[.,](\d\d)/g))
+    if(m[1].slice(1)===id.slice(2,5))out.birth=m[1]+'-'+m[2]+'-'+m[3];
+  return out;
+}
 function findId(text){
   const n=18;
   const found=toLatin(text).split('\n')
@@ -115,7 +133,7 @@ async function read(image){
     worker=await Tesseract.createWorker(lang);workerLang=lang;
   }
   const text=(await worker.recognize(image)).data.text;
-  const data=parseMrz(text), id=findId(text);
+  const data={...parseMrz(text),...parsePrinted(text)}, id=findId(text);
   if(id)data.num=id;
   return data;
 }
