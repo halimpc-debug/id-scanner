@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ماسح رقم التعريف الجزائري</title>
+<title data-t="title">ماسح رقم التعريف الجزائري</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b6e5f">
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
@@ -29,41 +29,53 @@ td button{margin:0;padding:4px}
 .field input{margin-top:4px}
 .wrap{overflow-x:auto}
 .wrap table{white-space:nowrap}
+.langs{display:flex;gap:8px;margin-bottom:14px}
+.langs button{margin:0;padding:8px}
+.langs button[aria-pressed="true"]{background:var(--accent);color:var(--on);border-color:var(--accent);font-weight:700}
 </style>
 </head>
 <body>
-<h1>ماسح رقم التعريف الوطني</h1>
-<p>صوّر وجه البطاقة ثم خلفها. رقم الحساب يُكتب يدوياً.</p>
+<div class="langs" role="group" aria-label="Language / Langue / اللغة">
+<button type="button" data-lang="ar" lang="ar">العربية</button>
+<button type="button" data-lang="fr" lang="fr">Français</button>
+<button type="button" data-lang="en" lang="en">English</button>
+</div>
+<h1 data-t="h1">ماسح رقم التعريف الوطني</h1>
+<p data-t="intro">صوّر وجه البطاقة ثم خلفها. رقم الحساب يُكتب يدوياً.</p>
 
 <div class="view" id="view"><video id="video" playsinline muted></video><div class="guide"></div></div>
-<button class="main" id="start">تشغيل الكاميرا</button>
-<h2>وجه البطاقة</h2>
-<label class="btn">التقاط صورة للوجه<input id="file" type="file" accept="image/*" capture="environment" hidden></label>
-<label class="btn">اختيار صورة الوجه من الهاتف<input id="pick" type="file" accept="image/*" hidden></label>
-<h2>خلف البطاقة</h2>
-<label class="btn">التقاط صورة للخلف<input id="backFile" type="file" accept="image/*" capture="environment" hidden></label>
-<label class="btn">اختيار صورة الخلف من الهاتف<input id="backPick" type="file" accept="image/*" hidden></label>
+<button class="main" id="start" data-t="start">تشغيل الكاميرا</button>
+<h2 data-t="front">وجه البطاقة</h2>
+<label class="btn"><span data-t="file">التقاط صورة للوجه</span><input id="file" type="file" accept="image/*" capture="environment" hidden></label>
+<label class="btn"><span data-t="pick">اختيار صورة الوجه من الهاتف</span><input id="pick" type="file" accept="image/*" hidden></label>
+<h2 data-t="back">خلف البطاقة</h2>
+<label class="btn"><span data-t="backFile">التقاط صورة للخلف</span><input id="backFile" type="file" accept="image/*" capture="environment" hidden></label>
+<label class="btn"><span data-t="backPick">اختيار صورة الخلف من الهاتف</span><input id="backPick" type="file" accept="image/*" hidden></label>
 <p id="status" role="status"></p>
-<details><summary>النص المقروء من الصورة (الإصدار 6)</summary><pre id="raw" dir="ltr" style="white-space:pre-wrap"></pre></details>
+<details><summary data-t="raw">النص المقروء من الصورة (الإصدار 6)</summary><pre id="raw" dir="ltr" style="white-space:pre-wrap"></pre></details>
 
-<label class="field">رقم التعريف الوطني<input id="num" inputmode="numeric"></label>
-<label class="field">اللقب<input id="last" autocomplete="off"></label>
-<label class="field">الاسم<input id="first" autocomplete="off"></label>
-<label class="field">تاريخ الميلاد<input id="birth" type="date"></label>
-<label class="field">رقم البطاقة<input id="card" inputmode="numeric" dir="ltr" autocomplete="off"></label>
-<label class="field">رقم الحساب<input id="account" inputmode="numeric" dir="ltr" autocomplete="off"></label>
-<button class="main" id="add">إضافة إلى الجدول</button>
+<label class="field"><span data-t="num">رقم التعريف الوطني</span><input id="num" inputmode="numeric"></label>
+<label class="field"><span data-t="last">اللقب</span><input id="last" autocomplete="off"></label>
+<label class="field"><span data-t="first">الاسم</span><input id="first" autocomplete="off"></label>
+<label class="field"><span data-t="birth">تاريخ الميلاد</span><input id="birth" type="date"></label>
+<label class="field"><span data-t="card">رقم البطاقة</span><input id="card" inputmode="numeric" dir="ltr" autocomplete="off"></label>
+<label class="field"><span data-t="account">رقم الحساب</span><input id="account" inputmode="numeric" dir="ltr" autocomplete="off"></label>
+<button class="main" id="add" data-t="add">إضافة إلى الجدول</button>
 
-<div class="wrap"><table><thead><tr><th>#</th><th>اللقب</th><th>الاسم</th><th>تاريخ الميلاد</th><th>رقم التعريف</th><th>رقم البطاقة</th><th>رقم الحساب</th><th>تاريخ التسجيل</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
-<button id="export">تنزيل ملف Excel</button>
-<button id="clear">مسح الجدول</button>
+<div class="wrap"><table><thead><tr><th>#</th><th data-t="last">اللقب</th><th data-t="first">الاسم</th><th data-t="birth">تاريخ الميلاد</th><th data-t="id">رقم التعريف</th><th data-t="card">رقم البطاقة</th><th data-t="account">رقم الحساب</th><th data-t="date">تاريخ التسجيل</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+<button id="export" data-t="export">تنزيل ملف Excel</button>
+<button id="clear" data-t="clear">مسح الجدول</button>
 
 <script>
-const $=id=>document.getElementById(id), video=$('video'), say=t=>$('status').textContent=t;
+const T={"ar": {"title": "ماسح رقم التعريف الجزائري", "h1": "ماسح رقم التعريف الوطني", "intro": "صوّر وجه البطاقة ثم خلفها. رقم الحساب يُكتب يدوياً.", "start": "تشغيل الكاميرا", "scan": "مسح بطاقة", "front": "وجه البطاقة", "back": "خلف البطاقة", "file": "التقاط صورة للوجه", "pick": "اختيار صورة الوجه من الهاتف", "backFile": "التقاط صورة للخلف", "backPick": "اختيار صورة الخلف من الهاتف", "raw": "النص المقروء من الصورة (الإصدار 6)", "num": "رقم التعريف الوطني", "last": "اللقب", "first": "الاسم", "birth": "تاريخ الميلاد", "card": "رقم البطاقة", "account": "رقم الحساب", "add": "إضافة إلى الجدول", "id": "رقم التعريف", "date": "تاريخ التسجيل", "export": "تنزيل ملف Excel", "clear": "مسح الجدول", "confirm": "اضغط مرة أخرى للتأكيد", "del": "حذف", "sheet": "البطاقات", "saveFail": "تعذّر الحفظ في المتصفح، نزّل ملف Excel الآن.", "loading": "جارٍ تحميل قارئ النصوص (أول مرة تحتاج إنترنت)…", "pass": "جارٍ قراءة الصورة… محاولة {0} من {1}", "needFront": "تمت قراءة الخلف. صوّر الآن وجه البطاقة لقراءة رقم التعريف.", "needBack": "تمت قراءة رقم التعريف. صوّر الآن خلف البطاقة (الأسطر السفلية).", "done": "تمت القراءة. راجع المعلومات واكتب رقم الحساب ثم اضغط إضافة.", "frame": "ضع البطاقة داخل الإطار الأصفر وثبّت الهاتف…", "ocrFail": "تعذّر تشغيل قارئ النصوص. تحقق من الإنترنت ثم أعد المحاولة.", "place": "ضع وجه البطاقة داخل الإطار، ثم اقلبها.", "noCam": "الكاميرا المباشرة غير متاحة هنا. استعمل زر «التقاط صورة للوجه».", "reading": "جارٍ قراءة الصورة…", "unread": "لم أستطع القراءة. صوّر عن قرب بإضاءة جيدة، أو اكتب يدوياً.", "readFail": "تعذّرت القراءة: {0}", "empty": "كل الخانات فارغة.", "dup": "هذا الرقم مسجل من قبل.", "added": "تمت الإضافة. العدد الكلي: {0}", "noRows": "الجدول فارغ."}, "fr": {"title": "Scanner d’identité algérienne", "h1": "Scanner du numéro d’identification national", "intro": "Photographiez le recto puis le verso de la carte. Le numéro de compte se saisit à la main.", "start": "Activer la caméra", "scan": "Scanner une carte", "front": "Recto de la carte", "back": "Verso de la carte", "file": "Photographier le recto", "pick": "Choisir une photo du recto", "backFile": "Photographier le verso", "backPick": "Choisir une photo du verso", "raw": "Texte lu sur l’image (version 6)", "num": "Numéro d’identification national", "last": "Nom", "first": "Prénom", "birth": "Date de naissance", "card": "Numéro de carte", "account": "Numéro de compte", "add": "Ajouter au tableau", "id": "N° d’identification", "date": "Date d’enregistrement", "export": "Télécharger le fichier Excel", "clear": "Effacer le tableau", "confirm": "Appuyez encore pour confirmer", "del": "Supprimer", "sheet": "Cartes", "saveFail": "Enregistrement impossible dans le navigateur. Téléchargez le fichier Excel maintenant.", "loading": "Chargement du lecteur de texte (Internet requis la première fois)…", "pass": "Lecture de l’image… essai {0} sur {1}", "needFront": "Verso lu. Photographiez maintenant le recto pour lire le numéro d’identification.", "needBack": "Numéro lu. Photographiez maintenant le verso (lignes du bas).", "done": "Lecture terminée. Vérifiez, saisissez le numéro de compte puis appuyez sur Ajouter.", "frame": "Placez la carte dans le cadre jaune et tenez le téléphone immobile…", "ocrFail": "Le lecteur de texte n’a pas démarré. Vérifiez Internet et réessayez.", "place": "Placez le recto dans le cadre, puis retournez la carte.", "noCam": "Caméra en direct indisponible. Utilisez « Photographier le recto ».", "reading": "Lecture de l’image…", "unread": "Lecture impossible. Photographiez de près avec un bon éclairage, ou saisissez à la main.", "readFail": "Échec de la lecture : {0}", "empty": "Tous les champs sont vides.", "dup": "Ce numéro est déjà enregistré.", "added": "Ajouté. Total : {0}", "noRows": "Le tableau est vide."}, "en": {"title": "Algerian ID scanner", "h1": "National ID number scanner", "intro": "Photograph the front of the card, then the back. Type the account number by hand.", "start": "Start camera", "scan": "Scan a card", "front": "Card front", "back": "Card back", "file": "Take a photo of the front", "pick": "Choose a front photo", "backFile": "Take a photo of the back", "backPick": "Choose a back photo", "raw": "Text read from the image (version 6)", "num": "National ID number", "last": "Last name", "first": "First name", "birth": "Date of birth", "card": "Card number", "account": "Account number", "add": "Add to table", "id": "ID number", "date": "Registered on", "export": "Download Excel file", "clear": "Clear table", "confirm": "Tap again to confirm", "del": "Delete", "sheet": "Cards", "saveFail": "Could not save in the browser. Download the Excel file now.", "loading": "Loading the text reader (internet needed the first time)…", "pass": "Reading image… attempt {0} of {1}", "needFront": "Back read. Now photograph the front to read the ID number.", "needBack": "ID number read. Now photograph the back (bottom lines).", "done": "Done. Check the details, type the account number, then tap Add.", "frame": "Put the card inside the yellow frame and hold the phone still…", "ocrFail": "The text reader failed to start. Check your internet and try again.", "place": "Put the front inside the frame, then flip the card.", "noCam": "Live camera unavailable. Use “Take a photo of the front”.", "reading": "Reading image…", "unread": "Could not read it. Take a closer, well-lit photo, or type it in.", "readFail": "Reading failed: {0}", "empty": "All fields are empty.", "dup": "This number is already registered.", "added": "Added. Total: {0}", "noRows": "The table is empty."}};
+let lang='ar', msg;
+try{const l=localStorage.getItem('lang');if(T[l])lang=l}catch(e){}
+const t=(k,...a)=>k?T[lang][k].replace(/\{(\d)\}/g,(_,i)=>a[i]):'';
+const $=id=>document.getElementById(id), video=$('video'), say=(...a)=>{msg=a;$('status').textContent=t(...a)};
 let rows=[], worker, stream, scanning=false, armed=false;
 try{rows=JSON.parse(localStorage.getItem('idRows'))||[]}catch(e){}
 
-function save(){try{localStorage.setItem('idRows',JSON.stringify(rows))}catch(e){say('تعذّر الحفظ في المتصفح، نزّل ملف Excel الآن.')}}
+function save(){try{localStorage.setItem('idRows',JSON.stringify(rows))}catch(e){say('saveFail')}}
 const values=r=>[r.last,r.first,r.birth,r.id,r.card,r.account,r.date].map(v=>v||'');
 const FIELDS=['num','last','first','birth','card','account'];
 function render(){
@@ -71,7 +83,7 @@ function render(){
   rows.forEach((r,i)=>{
     const tr=$('rows').insertRow();
     [i+1,...values(r)].forEach(v=>tr.insertCell().textContent=v);
-    const b=document.createElement('button');b.textContent='حذف';
+    const b=document.createElement('button');b.textContent=t('del');
     b.onclick=()=>{rows.splice(i,1);save();render()};
     tr.insertCell().append(b);
   });
@@ -137,7 +149,7 @@ async function clean(file){
 // Each pass can miss what another finds, so results are combined until the side is complete
 async function read(image,side){
   if(!worker){
-    say('جارٍ تحميل قارئ النصوص (أول مرة تحتاج إنترنت)…');
+    say('loading');
     worker=await Tesseract.createWorker('eng');
   }
   const need={front:['num','card'],back:['last','first','card']}[side];
@@ -145,7 +157,7 @@ async function read(image,side){
   const passes=need?[[gray,'3'],[gray,'11'],[image,'3'],[image,'11'],[gray,'6']]:[[image,'3']];
   let all='', data={};
   for(const [i,[src,mode]] of passes.entries()){
-    if(need)say('جارٍ قراءة الصورة… محاولة '+(i+1)+' من '+passes.length);
+    if(need)say('pass',i+1,passes.length);
     await worker.setParameters({tessedit_pageseg_mode:mode});
     const text=(await worker.recognize(src)).data.text;
     all+=text+'\n';
@@ -163,9 +175,9 @@ function got(data){
   Object.entries(data).forEach(([k,v])=>{if(v)$(k).value=v});
   if(navigator.vibrate)navigator.vibrate(100);
   const front=$('num').value, back=$('card').value&&$('birth').value&&$('last').value;
-  say(!front?'تمت قراءة الخلف. صوّر الآن وجه البطاقة لقراءة رقم التعريف.'
-    :!back?'تمت قراءة رقم التعريف. صوّر الآن خلف البطاقة (الأسطر السفلية).'
-    :'تمت القراءة. راجع المعلومات واكتب رقم الحساب ثم اضغط إضافة.');
+  say(!front?'needFront'
+    :!back?'needBack'
+    :'done');
   return Boolean(front&&back);
 }
 async function loop(){
@@ -185,11 +197,11 @@ async function loop(){
         if(id&&id!==last)delete data.num;
         if(id)last=id;
         if(Object.keys(data).length){if(got(data)){armed=false;break}}
-        else if(!$('num').value&&!$('card').value)say('ضع البطاقة داخل الإطار الأصفر وثبّت الهاتف…');
+        else if(!$('num').value&&!$('card').value)say('frame');
       }
       await new Promise(r=>setTimeout(r,400));
     }
-  }catch(e){armed=false;say('تعذّر تشغيل قارئ النصوص. تحقق من الإنترنت ثم أعد المحاولة.')}
+  }catch(e){armed=false;say('ocrFail')}
   scanning=false;
 }
 $('start').onclick=async()=>{
@@ -197,46 +209,58 @@ $('start').onclick=async()=>{
     if(!stream){
       stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1920}}});
       video.srcObject=stream;$('view').style.display='block';await video.play();
-      $('start').textContent='مسح بطاقة';
+      $('start').dataset.t='scan';$('start').textContent=t('scan');
     }
-    FIELDS.forEach(k=>$(k).value='');say('ضع وجه البطاقة داخل الإطار، ثم اقلبها.');armed=true;loop();
-  }catch(e){say('الكاميرا المباشرة غير متاحة هنا. استعمل زر «التقاط صورة للبطاقة».')}
+    FIELDS.forEach(k=>$(k).value='');say('place');armed=true;loop();
+  }catch(e){say('noCam')}
 };
 for(const k of ['file','pick','backFile','backPick'])$(k).onchange=async e=>{
   const f=e.target.files[0];if(!f)return;
   armed=false;e.target.value='';
   try{
     while(scanning)await new Promise(r=>setTimeout(r,200));
-    scanning=true;say('جارٍ قراءة الصورة…');
+    scanning=true;say('reading');
     const data=await read(f,e.target.id.startsWith('back')?'back':'front');
-    Object.keys(data).length?got(data):say('لم أستطع القراءة. صوّر عن قرب بإضاءة جيدة، أو اكتب يدوياً.');
-  }catch(x){say('تعذّرت القراءة: '+(x&&x.message||x))}
+    Object.keys(data).length?got(data):say('unread');
+  }catch(x){say('readFail',x&&x.message||x)}
   scanning=false;
 };
 $('add').onclick=()=>{
   const digits=k=>toLatin($(k).value).replace(/[\s\-]/g,'');
   const id=digits('num'), card=digits('card'), account=digits('account');
   const last=$('last').value.trim(), first=$('first').value.trim(), birth=$('birth').value;
-  if(![id,last,first,birth,card,account].some(Boolean))return say('كل الخانات فارغة.');
-  if(id&&rows.some(r=>r.id===id))return say('هذا الرقم مسجل من قبل.');
+  if(![id,last,first,birth,card,account].some(Boolean))return say('empty');
+  if(id&&rows.some(r=>r.id===id))return say('dup');
   rows.push({id,last,first,birth,card,account,date:new Date().toLocaleString('en-GB')});
-  save();render();FIELDS.forEach(k=>$(k).value='');say('تمت الإضافة. العدد الكلي: '+rows.length);
+  save();render();FIELDS.forEach(k=>$(k).value='');say('added',rows.length);
 };
 $('export').onclick=()=>{
-  if(!rows.length)return say('الجدول فارغ.');
-  const ws=XLSX.utils.aoa_to_sheet([['#','اللقب','الاسم','تاريخ الميلاد','رقم التعريف الوطني','رقم البطاقة','رقم الحساب','تاريخ التسجيل'],...rows.map((r,i)=>[i+1,...values(r)])]);
+  if(!rows.length)return say('noRows');
+  const ws=XLSX.utils.aoa_to_sheet([['#',...['last','first','birth','num','card','account','date'].map(k=>t(k))],...rows.map((r,i)=>[i+1,...values(r)])]);
   ws['!cols']=[6,18,18,14,24,16,26,22].map(wch=>({wch}));
-  const wb=XLSX.utils.book_new();wb.Workbook={Views:[{RTL:true}]};
-  XLSX.utils.book_append_sheet(wb,ws,'البطاقات');
+  const wb=XLSX.utils.book_new();wb.Workbook={Views:[{RTL:lang==='ar'}]};
+  XLSX.utils.book_append_sheet(wb,ws,t('sheet'));
   XLSX.writeFile(wb,'national-ids.xlsx');
 };
 let sure=false;
 $('clear').onclick=()=>{
-  if(!sure){sure=true;$('clear').textContent='اضغط مرة أخرى للتأكيد';
-    setTimeout(()=>{sure=false;$('clear').textContent='مسح الجدول'},3000);return}
-  rows=[];save();render();sure=false;$('clear').textContent='مسح الجدول';
+  if(!sure){sure=true;$('clear').textContent=t('confirm');
+    setTimeout(()=>{sure=false;$('clear').textContent=t('clear')},3000);return}
+  rows=[];save();render();sure=false;$('clear').textContent=t('clear');
 };
-render();
+function setLang(l){
+  lang=l;
+  try{localStorage.setItem('lang',l)}catch(e){}
+  document.documentElement.lang=l;
+  document.documentElement.dir=l==='ar'?'rtl':'ltr';
+  document.querySelectorAll('[data-t]').forEach(el=>el.textContent=t(el.dataset.t));
+  document.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lang===l));
+  if(sure)$('clear').textContent=t('confirm');
+  if(msg)say(...msg);
+  render();
+}
+document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>setLang(b.dataset.lang));
+setLang(lang);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
