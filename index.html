@@ -24,11 +24,15 @@ button,.btn,select,input{font:inherit;width:100%;padding:12px;margin-top:8px;bor
 table{width:100%;border-collapse:collapse;margin-top:12px;background:var(--card)}
 td,th{border:1px solid var(--line);padding:8px;text-align:center}
 td button{margin:0;padding:4px}
+.field{display:block;margin-top:12px}
+.field input{margin-top:4px}
+.wrap{overflow-x:auto}
+.wrap table{white-space:nowrap}
 </style>
 </head>
 <body>
 <h1>ماسح رقم التعريف الوطني</h1>
-<p>بطاقة التعريف الجزائرية: رقم من 18 خانة.</p>
+<p>صوّر وجه البطاقة ثم خلفها. رقم الحساب يُكتب يدوياً.</p>
 
 <div class="view" id="view"><video id="video" playsinline muted></video><div class="guide"></div></div>
 <button class="main" id="start">تشغيل الكاميرا</button>
@@ -36,10 +40,15 @@ td button{margin:0;padding:4px}
 <label class="btn">اختيار صورة من الهاتف<input id="pick" type="file" accept="image/*" hidden></label>
 <p id="status" role="status"></p>
 
-<input id="num" inputmode="numeric" placeholder="الرقم" aria-label="رقم التعريف">
+<label class="field">رقم التعريف الوطني (18 رقماً)<input id="num" inputmode="numeric"></label>
+<label class="field">اللقب<input id="last" autocomplete="off"></label>
+<label class="field">الاسم<input id="first" autocomplete="off"></label>
+<label class="field">تاريخ الميلاد<input id="birth" type="date"></label>
+<label class="field">رقم البطاقة<input id="card" inputmode="numeric" dir="ltr" autocomplete="off"></label>
+<label class="field">رقم الحساب<input id="account" inputmode="numeric" dir="ltr" autocomplete="off"></label>
 <button class="main" id="add">إضافة إلى الجدول</button>
 
-<table><thead><tr><th>#</th><th>رقم التعريف</th><th>التاريخ</th><th></th></tr></thead><tbody id="rows"></tbody></table>
+<div class="wrap"><table><thead><tr><th>#</th><th>اللقب</th><th>الاسم</th><th>تاريخ الميلاد</th><th>رقم التعريف</th><th>رقم البطاقة</th><th>رقم الحساب</th><th>تاريخ التسجيل</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
 <button id="export">تنزيل ملف Excel</button>
 <button id="clear">مسح الجدول</button>
 
@@ -49,11 +58,13 @@ let rows=[], worker, workerLang, stream, scanning=false, armed=false;
 try{rows=JSON.parse(localStorage.getItem('idRows'))||[]}catch(e){}
 
 function save(){try{localStorage.setItem('idRows',JSON.stringify(rows))}catch(e){say('تعذّر الحفظ في المتصفح، نزّل ملف Excel الآن.')}}
+const values=r=>[r.last,r.first,r.birth,r.id,r.card,r.account,r.date].map(v=>v||'');
+const FIELDS=['num','last','first','birth','card','account'];
 function render(){
   $('rows').innerHTML='';
   rows.forEach((r,i)=>{
     const tr=$('rows').insertRow();
-    [i+1,r.id,r.date].forEach(v=>tr.insertCell().textContent=v);
+    [i+1,...values(r)].forEach(v=>tr.insertCell().textContent=v);
     const b=document.createElement('button');b.textContent='حذف';
     b.onclick=()=>{rows.splice(i,1);save();render()};
     tr.insertCell().append(b);
@@ -61,6 +72,28 @@ function render(){
 }
 const toLatin=s=>s.replace(/[٠-٩]/g,d=>d.charCodeAt(0)-1632).replace(/[۰-۹]/g,d=>d.charCodeAt(0)-1776);
 
+// MRZ: the three machine-readable lines on the back of the card
+const num=s=>s.replace(/[OQD]/g,'0').replace(/I/g,'1').replace(/Z/g,'2').replace(/S/g,'5').replace(/B/g,'8');
+const checkOk=(v,c)=>[...v].reduce((t,d,i)=>t+d*[7,3,1][i%3],0)%10===+c;
+function parseMrz(text){
+  const out={}, D='[0-9OQDIZSB]';
+  const lines=text.toUpperCase().replace(/«/g,'<<').split('\n').map(l=>l.replace(/\s/g,''));
+  for(const l of lines){
+    let m=l.match(new RegExp('DZA('+D+'{9})('+D+')'));
+    if(/^[I1]/.test(l)&&m&&checkOk(num(m[1]),num(m[2])))out.card=num(m[1]);
+    m=l.match(new RegExp('^('+D+'{6})('+D+')[MF<]'+D+'{7}DZA'));
+    if(m&&checkOk(num(m[1]),num(m[2]))){
+      const d=num(m[1]), yy=+d.slice(0,2), century=yy>new Date().getFullYear()%100?1900:2000;
+      out.birth=(century+yy)+'-'+d.slice(2,4)+'-'+d.slice(4,6);
+    }
+    m=l.match(/^([A-Z<]+?)<<([A-Z<]+)$/);
+    if(m&&!l.startsWith('IDDZA')){
+      const clean=v=>v.replace(/<[<KC]*$/,'').replace(/<+/g,' ').trim();
+      out.last=clean(m[1]);out.first=clean(m[2].split('<<')[0]);
+    }
+  }
+  return out;
+}
 function findId(text){
   const n=18;
   const found=toLatin(text).split('\n')
@@ -76,12 +109,21 @@ async function read(image){
     worker=null;
     worker=await Tesseract.createWorker(lang);workerLang=lang;
   }
-  return findId((await worker.recognize(image)).data.text);
+  const text=(await worker.recognize(image)).data.text;
+  const data=parseMrz(text), id=findId(text);
+  if(id)data.num=id;
+  return data;
 }
-function got(id){
-  $('num').value=id;
+function got(data){
+  const other=['num','card'].some(k=>data[k]&&$(k).value&&$(k).value!==data[k]);
+  if(other)FIELDS.forEach(k=>$(k).value='');
+  Object.entries(data).forEach(([k,v])=>{if(v)$(k).value=v});
   if(navigator.vibrate)navigator.vibrate(100);
-  say('تمت القراءة. راجع الرقم ثم اضغط إضافة.');
+  const front=$('num').value, back=$('card').value&&$('birth').value&&$('last').value;
+  say(!front?'تمت قراءة الخلف. صوّر الآن وجه البطاقة لقراءة رقم التعريف.'
+    :!back?'تمت قراءة رقم التعريف. صوّر الآن خلف البطاقة (الأسطر السفلية).'
+    :'تمت القراءة. راجع المعلومات واكتب رقم الحساب ثم اضغط إضافة.');
+  return Boolean(front&&back);
 }
 async function loop(){
   if(scanning)return;
@@ -94,11 +136,13 @@ async function loop(){
       if(w){
         c.width=w*.9;c.height=h*.36;
         c.getContext('2d').drawImage(video,w*.05,h*.32,c.width,c.height,0,0,c.width,c.height);
-        const id=await read(c);
+        const data=await read(c);
         if(!armed)break;
-        if(id&&id===last){armed=false;got(id);break}
-        last=id;
-        say('ضع الرقم داخل الإطار الأصفر وثبّت الهاتف…');
+        const id=data.num;
+        if(id&&id!==last)delete data.num;
+        if(id)last=id;
+        if(Object.keys(data).length){if(got(data)){armed=false;break}}
+        else if(!$('num').value&&!$('card').value)say('ضع البطاقة داخل الإطار الأصفر وثبّت الهاتف…');
       }
       await new Promise(r=>setTimeout(r,400));
     }
@@ -112,7 +156,7 @@ $('start').onclick=async()=>{
       video.srcObject=stream;$('view').style.display='block';await video.play();
       $('start').textContent='مسح بطاقة';
     }
-    $('num').value='';armed=true;loop();
+    FIELDS.forEach(k=>$(k).value='');say('ضع وجه البطاقة داخل الإطار، ثم اقلبها.');armed=true;loop();
   }catch(e){say('الكاميرا المباشرة غير متاحة هنا. استعمل زر «التقاط صورة للبطاقة».')}
 };
 $('file').onchange=$('pick').onchange=async e=>{
@@ -121,22 +165,28 @@ $('file').onchange=$('pick').onchange=async e=>{
   try{
     while(scanning)await new Promise(r=>setTimeout(r,200));
     scanning=true;say('جارٍ قراءة الصورة…');
-    const id=await read(f);
-    id?got(id):say('لم أجد رقماً. صوّر عن قرب بإضاءة جيدة، أو اكتب الرقم يدوياً.');
+    const data=await read(f);
+    Object.keys(data).length?got(data):say('لم أستطع القراءة. صوّر عن قرب بإضاءة جيدة، أو اكتب يدوياً.');
   }catch(x){say('تعذّرت القراءة. تحقق من الإنترنت ثم أعد المحاولة.')}
   scanning=false;
 };
 $('add').onclick=()=>{
-  const id=toLatin($('num').value).replace(/\s/g,''), n=18;
-  if(!/^\d+$/.test(id)||(n&&id.length!==n))return say('الرقم ناقص أو غير صحيح. راجعه.');
+  const digits=k=>toLatin($(k).value).replace(/[\s\-]/g,'');
+  const id=digits('num'), card=digits('card'), account=digits('account');
+  const last=$('last').value.trim(), first=$('first').value.trim(), birth=$('birth').value;
+  if(!/^\d{18}$/.test(id))return say('رقم التعريف ناقص أو غير صحيح. يجب أن يكون 18 رقماً.');
+  if(!last||!first)return say('اكتب اللقب والاسم.');
+  if(!birth||new Date(birth)>new Date())return say('اختر تاريخ ميلاد صحيحاً.');
+  if(!/^\d+$/.test(card))return say('اكتب رقم البطاقة بالأرقام فقط.');
+  if(!/^\d+$/.test(account))return say('اكتب رقم الحساب بالأرقام فقط.');
   if(rows.some(r=>r.id===id))return say('هذا الرقم مسجل من قبل.');
-  rows.push({id,date:new Date().toLocaleString('en-GB')});
-  save();render();$('num').value='';say('أضيف الرقم. العدد الكلي: '+rows.length);
+  rows.push({id,last,first,birth,card,account,date:new Date().toLocaleString('en-GB')});
+  save();render();FIELDS.forEach(k=>$(k).value='');say('تمت الإضافة. العدد الكلي: '+rows.length);
 };
 $('export').onclick=()=>{
   if(!rows.length)return say('الجدول فارغ.');
-  const ws=XLSX.utils.aoa_to_sheet([['#','رقم التعريف الوطني','تاريخ التسجيل'],...rows.map((r,i)=>[i+1,r.id,r.date])]);
-  ws['!cols']=[{wch:6},{wch:24},{wch:22}];
+  const ws=XLSX.utils.aoa_to_sheet([['#','اللقب','الاسم','تاريخ الميلاد','رقم التعريف الوطني','رقم البطاقة','رقم الحساب','تاريخ التسجيل'],...rows.map((r,i)=>[i+1,...values(r)])]);
+  ws['!cols']=[6,18,18,14,24,16,26,22].map(wch=>({wch}));
   const wb=XLSX.utils.book_new();wb.Workbook={Views:[{RTL:true}]};
   XLSX.utils.book_append_sheet(wb,ws,'البطاقات');
   XLSX.writeFile(wb,'national-ids.xlsx');
