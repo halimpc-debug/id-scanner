@@ -45,7 +45,7 @@ td button{margin:0;padding:4px}
 <label class="btn">اختيار صورة الخلف من الهاتف<input id="backPick" type="file" accept="image/*" hidden></label>
 <p id="status" role="status"></p>
 
-<label class="field">رقم التعريف الوطني (18 رقماً)<input id="num" inputmode="numeric"></label>
+<label class="field">رقم التعريف الوطني<input id="num" inputmode="numeric"></label>
 <label class="field">اللقب<input id="last" autocomplete="off"></label>
 <label class="field">الاسم<input id="first" autocomplete="off"></label>
 <label class="field">تاريخ الميلاد<input id="birth" type="date"></label>
@@ -113,12 +113,14 @@ function parsePrinted(text){
   for(const k of ['last','first'])if(out[k])out[k]=out[k].replace(/( [A-Z])+$/,'');
   // birth date on the front: its year ends with digits 3-5 of the national ID
   const id=findId(text);
-  if(id)for(const m of toLatin(text).matchAll(/((?:19|20)\d\d)[.,](\d\d)[.,](\d\d)/g))
-    if(m[1].slice(1)===id.slice(2,5))out.birth=m[1]+'-'+m[2]+'-'+m[3];
+  if(id)for(const m of toLatin(text).matchAll(/((?:19|49|20)\d\d)[.,](\d\d)[.,](\d\d)/g))
+    if(m[1].slice(1)===id.slice(2,5))out.birth=m[1].replace(/^4/,'1')+'-'+m[2]+'-'+m[3];
   return out;
 }
 function findId(text){
   const n=18;
+  const whole=toLatin(text).match(/(?<!\d)\d{18}(?!\d)/);
+  if(whole)return whole[0];
   const found=toLatin(text).split('\n')
     .flatMap(l=>l.replace(/[ \-\u200e\u200f]/g,'').match(/\d+/g)||[])
     .filter(x=>n?x.length===n:x.length>=8&&x.length<=18);
@@ -131,10 +133,17 @@ async function read(image){
     if(worker) await worker.terminate();
     worker=null;
     worker=await Tesseract.createWorker(lang);workerLang=lang;
+    await worker.setParameters({tessedit_pageseg_mode:'3'});
   }
   const text=(await worker.recognize(image)).data.text;
   const data={...parseMrz(text),...parsePrinted(text)}, id=findId(text);
   if(id)data.num=id;
+  if(id&&!data.card){ // second pass for scattered text
+    await worker.setParameters({tessedit_pageseg_mode:'11'});
+    const card=parsePrinted((await worker.recognize(image)).data.text).card;
+    await worker.setParameters({tessedit_pageseg_mode:'3'});
+    if(card)data.card=card;
+  }
   return data;
 }
 function got(data){
@@ -197,12 +206,8 @@ $('add').onclick=()=>{
   const digits=k=>toLatin($(k).value).replace(/[\s\-]/g,'');
   const id=digits('num'), card=digits('card'), account=digits('account');
   const last=$('last').value.trim(), first=$('first').value.trim(), birth=$('birth').value;
-  if(!/^\d{18}$/.test(id))return say('رقم التعريف ناقص أو غير صحيح. يجب أن يكون 18 رقماً.');
-  if(!last||!first)return say('اكتب اللقب والاسم.');
-  if(!birth||new Date(birth)>new Date())return say('اختر تاريخ ميلاد صحيحاً.');
-  if(!/^\d+$/.test(card))return say('اكتب رقم البطاقة بالأرقام فقط.');
-  if(!/^\d+$/.test(account))return say('اكتب رقم الحساب بالأرقام فقط.');
-  if(rows.some(r=>r.id===id))return say('هذا الرقم مسجل من قبل.');
+  if(![id,last,first,birth,card,account].some(Boolean))return say('كل الخانات فارغة.');
+  if(id&&rows.some(r=>r.id===id))return say('هذا الرقم مسجل من قبل.');
   rows.push({id,last,first,birth,card,account,date:new Date().toLocaleString('en-GB')});
   save();render();FIELDS.forEach(k=>$(k).value='');say('تمت الإضافة. العدد الكلي: '+rows.length);
 };
