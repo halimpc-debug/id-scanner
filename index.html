@@ -14,6 +14,7 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,Tahoma,sans-serif;padding:16px;max-width:520px;margin-inline:auto}
 h1{font-size:1.3rem;margin:0 0 12px}
+h2{font-size:1rem;margin:16px 0 0}
 .view{position:relative;background:#000;border-radius:14px;overflow:hidden;display:none}
 video{width:100%;display:block}
 .guide{position:absolute;left:5%;right:5%;top:32%;height:36%;border:3px solid #ffd34d;border-radius:10px}
@@ -36,8 +37,12 @@ td button{margin:0;padding:4px}
 
 <div class="view" id="view"><video id="video" playsinline muted></video><div class="guide"></div></div>
 <button class="main" id="start">تشغيل الكاميرا</button>
-<label class="btn">التقاط صورة للبطاقة<input id="file" type="file" accept="image/*" capture="environment" hidden></label>
-<label class="btn">اختيار صورة من الهاتف<input id="pick" type="file" accept="image/*" hidden></label>
+<h2>وجه البطاقة</h2>
+<label class="btn">التقاط صورة للوجه<input id="file" type="file" accept="image/*" capture="environment" hidden></label>
+<label class="btn">اختيار صورة الوجه من الهاتف<input id="pick" type="file" accept="image/*" hidden></label>
+<h2>خلف البطاقة</h2>
+<label class="btn">التقاط صورة للخلف<input id="backFile" type="file" accept="image/*" capture="environment" hidden></label>
+<label class="btn">اختيار صورة الخلف من الهاتف<input id="backPick" type="file" accept="image/*" hidden></label>
 <p id="status" role="status"></p>
 
 <label class="field">رقم التعريف الوطني (18 رقماً)<input id="num" inputmode="numeric"></label>
@@ -159,7 +164,7 @@ $('start').onclick=async()=>{
     FIELDS.forEach(k=>$(k).value='');say('ضع وجه البطاقة داخل الإطار، ثم اقلبها.');armed=true;loop();
   }catch(e){say('الكاميرا المباشرة غير متاحة هنا. استعمل زر «التقاط صورة للبطاقة».')}
 };
-$('file').onchange=$('pick').onchange=async e=>{
+for(const k of ['file','pick','backFile','backPick'])$(k).onchange=async e=>{
   const f=e.target.files[0];if(!f)return;
   armed=false;e.target.value='';
   try{
