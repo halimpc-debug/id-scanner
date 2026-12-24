@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ماسح رقم التعريف الجزائري</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0b6e5f">
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{color-scheme:light dark;--bg:#eef3f1;--card:#fff;--ink:#14302b;--line:#c5d5d0;--accent:#0b6e5f;--on:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1917;--card:#172624;--ink:#e6f1ee;--line:#2e4540;--accent:#4cc2ab;--on:#06231d}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,Tahoma,sans-serif;padding:16px;max-width:520px;margin-inline:auto}
+h1{font-size:1.3rem;margin:0 0 12px}
+.view{position:relative;background:#000;border-radius:14px;overflow:hidden;display:none}
+video{width:100%;display:block}
+.guide{position:absolute;left:5%;right:5%;top:32%;height:36%;border:3px solid #ffd34d;border-radius:10px}
+button,.btn,select,input{font:inherit;width:100%;padding:12px;margin-top:8px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);text-align:center;display:block}
+.main{background:var(--accent);color:var(--on);border:0;font-weight:700}
+#num{direction:ltr;font-size:1.4rem;letter-spacing:2px}
+#status{min-height:1.5em}
+table{width:100%;border-collapse:collapse;margin-top:12px;background:var(--card)}
+td,th{border:1px solid var(--line);padding:8px;text-align:center}
+td button{margin:0;padding:4px}
+</style>
+</head>
+<body>
+<h1>ماسح رقم التعريف الوطني</h1>
+<p>بطاقة التعريف الجزائرية: رقم من 18 خانة.</p>
+
+<div class="view" id="view"><video id="video" playsinline muted></video><div class="guide"></div></div>
+<button class="main" id="start">تشغيل الكاميرا</button>
+<label class="btn">التقاط صورة للبطاقة<input id="file" type="file" accept="image/*" capture="environment" hidden></label>
+<p id="status" role="status"></p>
+
+<input id="num" inputmode="numeric" placeholder="الرقم" aria-label="رقم التعريف">
+<button class="main" id="add">إضافة إلى الجدول</button>
+
+<table><thead><tr><th>#</th><th>رقم التعريف</th><th>التاريخ</th><th></th></tr></thead><tbody id="rows"></tbody></table>
+<button id="export">تنزيل ملف Excel</button>
+<button id="clear">مسح الجدول</button>
+
+<script>
+const $=id=>document.getElementById(id), video=$('video'), say=t=>$('status').textContent=t;
+let rows=[], worker, workerLang, stream, scanning=false, armed=false;
+try{rows=JSON.parse(localStorage.getItem('idRows'))||[]}catch(e){}
+
+function save(){try{localStorage.setItem('idRows',JSON.stringify(rows))}catch(e){say('تعذّر الحفظ في المتصفح، نزّل ملف Excel الآن.')}}
+function render(){
+  $('rows').innerHTML='';
+  rows.forEach((r,i)=>{
+    const tr=$('rows').insertRow();
+    [i+1,r.id,r.date].forEach(v=>tr.insertCell().textContent=v);
+    const b=document.createElement('button');b.textContent='حذف';
+    b.onclick=()=>{rows.splice(i,1);save();render()};
+    tr.insertCell().append(b);
+  });
+}
+const toLatin=s=>s.replace(/[٠-٩]/g,d=>d.charCodeAt(0)-1632).replace(/[۰-۹]/g,d=>d.charCodeAt(0)-1776);
+
+function findId(text){
+  const n=18;
+  const found=toLatin(text).split('\n')
+    .flatMap(l=>l.replace(/[ \-\u200e\u200f]/g,'').match(/\d+/g)||[])
+    .filter(x=>n?x.length===n:x.length>=8&&x.length<=18);
+  return found.sort((a,b)=>b.length-a.length)[0]||'';
+}
+async function read(image){
+  const lang='eng';
+  if(!worker||workerLang!==lang){
+    say('جارٍ تحميل قارئ النصوص (أول مرة تحتاج إنترنت)…');
+    if(worker) await worker.terminate();
+    worker=null;
+    worker=await Tesseract.createWorker(lang);workerLang=lang;
+  }
+  return findId((await worker.recognize(image)).data.text);
+}
+function got(id){
+  $('num').value=id;
+  if(navigator.vibrate)navigator.vibrate(100);
+  say('تمت القراءة. راجع الرقم ثم اضغط إضافة.');
+}
+async function loop(){
+  if(scanning)return;
+  scanning=true;
+  let last='';
+  const c=document.createElement('canvas');
+  try{
+    while(armed){
+      const w=video.videoWidth,h=video.videoHeight;
+      if(w){
+        c.width=w*.9;c.height=h*.36;
+        c.getContext('2d').drawImage(video,w*.05,h*.32,c.width,c.height,0,0,c.width,c.height);
+        const id=await read(c);
+        if(!armed)break;
+        if(id&&id===last){armed=false;got(id);break}
+        last=id;
+        say('ضع الرقم داخل الإطار الأصفر وثبّت الهاتف…');
+      }
+      await new Promise(r=>setTimeout(r,400));
+    }
+  }catch(e){armed=false;say('تعذّر تشغيل قارئ النصوص. تحقق من الإنترنت ثم أعد المحاولة.')}
+  scanning=false;
+}
+$('start').onclick=async()=>{
+  try{
+    if(!stream){
+      stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1920}}});
+      video.srcObject=stream;$('view').style.display='block';await video.play();
+      $('start').textContent='مسح بطاقة';
+    }
+    $('num').value='';armed=true;loop();
+  }catch(e){say('الكاميرا المباشرة غير متاحة هنا. استعمل زر «التقاط صورة للبطاقة».')}
+};
+$('file').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  armed=false;e.target.value='';
+  try{
+    while(scanning)await new Promise(r=>setTimeout(r,200));
+    scanning=true;say('جارٍ قراءة الصورة…');
+    const id=await read(f);
+    id?got(id):say('لم أجد رقماً. صوّر عن قرب بإضاءة جيدة، أو اكتب الرقم يدوياً.');
+  }catch(x){say('تعذّرت القراءة. تحقق من الإنترنت ثم أعد المحاولة.')}
+  scanning=false;
+};
+$('add').onclick=()=>{
+  const id=toLatin($('num').value).replace(/\s/g,''), n=18;
+  if(!/^\d+$/.test(id)||(n&&id.length!==n))return say('الرقم ناقص أو غير صحيح. راجعه.');
+  if(rows.some(r=>r.id===id))return say('هذا الرقم مسجل من قبل.');
+  rows.push({id,date:new Date().toLocaleString('en-GB')});
+  save();render();$('num').value='';say('أضيف الرقم. العدد الكلي: '+rows.length);
+};
+$('export').onclick=()=>{
+  if(!rows.length)return say('الجدول فارغ.');
+  const ws=XLSX.utils.aoa_to_sheet([['#','رقم التعريف الوطني','تاريخ التسجيل'],...rows.map((r,i)=>[i+1,r.id,r.date])]);
+  ws['!cols']=[{wch:6},{wch:24},{wch:22}];
+  const wb=XLSX.utils.book_new();wb.Workbook={Views:[{RTL:true}]};
+  XLSX.utils.book_append_sheet(wb,ws,'البطاقات');
+  XLSX.writeFile(wb,'national-ids.xlsx');
+};
+let sure=false;
+$('clear').onclick=()=>{
+  if(!sure){sure=true;$('clear').textContent='اضغط مرة أخرى للتأكيد';
+    setTimeout(()=>{sure=false;$('clear').textContent='مسح الجدول'},3000);return}
+  rows=[];save();render();sure=false;$('clear').textContent='مسح الجدول';
+};
+render();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
