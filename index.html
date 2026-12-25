@@ -43,6 +43,10 @@ td button{margin:0;padding:4px}
 <button type="button" data-lang="en" lang="en">English</button>
 </div>
 <h1 data-t="h1">ماسح رقم التعريف الوطني</h1>
+<div id="countryBox" hidden>
+<label class="field"><span data-t="country">الدولة التي تعمل منها</span><select id="country"></select></label>
+<button type="button" class="main" id="saveCountry" data-t="save" hidden>حفظ الدولة</button>
+</div>
 <div id="auth" hidden>
 <label class="field"><span data-t="email">البريد الإلكتروني</span><input id="email" type="email" autocomplete="email" dir="ltr"></label>
 <label class="field"><span data-t="pw">كلمة المرور (6 أحرف على الأقل)</span><input id="pw" type="password" autocomplete="current-password" dir="ltr"></label>
@@ -65,7 +69,7 @@ td button{margin:0;padding:4px}
 <label class="btn"><span data-t="backFile">التقاط صورة للخلف</span><input id="backFile" type="file" accept="image/*" capture="environment" hidden></label>
 <label class="btn"><span data-t="backPick">اختيار صورة الخلف من الهاتف</span><input id="backPick" type="file" accept="image/*" hidden></label></div>
 <p id="status" role="status"></p>
-<details><summary data-t="raw">النص المقروء من الصورة (الإصدار 6)</summary><pre id="raw" dir="ltr" style="white-space:pre-wrap"></pre></details>
+<details><summary data-t="raw">النص المقروء من الصورة (الإصدار 7)</summary><pre id="raw" dir="ltr" style="white-space:pre-wrap"></pre></details>
 
 <label class="field"><span data-t="num">رقم التعريف الوطني</span><input id="num" inputmode="numeric"></label>
 <label class="field"><span data-t="last">اللقب</span><input id="last" autocomplete="off"></label>
@@ -80,12 +84,13 @@ td button{margin:0;padding:4px}
 <button id="clear" data-t="clear">مسح الجدول</button>
 
 <div id="accountBar" hidden><p id="who" dir="ltr"></p>
+<button type="button" id="changeC" data-t="changeC">تغيير الدولة</button>
 <button type="button" id="signout" data-t="signout">تسجيل الخروج</button>
 <button type="button" id="delacc" data-t="delacc">حذف الحساب</button>
 <p id="accMsg" role="alert"></p></div>
 </div>
 <script>
-const T={"ar": {"title": "ماسح رقم التعريف الجزائري", "h1": "ماسح رقم التعريف الوطني", "intro": "صوّر وجه البطاقة ثم خلفها. رقم الحساب يُكتب يدوياً.", "start": "تشغيل الكاميرا", "scan": "مسح بطاقة", "front": "وجه البطاقة", "back": "خلف البطاقة", "file": "التقاط صورة للوجه", "pick": "اختيار صورة الوجه من الهاتف", "backFile": "التقاط صورة للخلف", "backPick": "اختيار صورة الخلف من الهاتف", "raw": "النص المقروء من الصورة (الإصدار 6)", "num": "رقم التعريف الوطني", "last": "اللقب", "first": "الاسم", "birth": "تاريخ الميلاد", "card": "رقم البطاقة", "account": "رقم الحساب", "add": "إضافة إلى الجدول", "id": "رقم التعريف", "date": "تاريخ التسجيل", "export": "تنزيل ملف Excel", "clear": "مسح الجدول", "confirm": "اضغط مرة أخرى للتأكيد", "del": "حذف", "sheet": "البطاقات", "saveFail": "تعذّر الحفظ في المتصفح، نزّل ملف Excel الآن.", "loading": "جارٍ تحميل قارئ النصوص (أول مرة تحتاج إنترنت)…", "pass": "جارٍ قراءة الصورة… محاولة {0} من {1}", "needFront": "تمت قراءة الخلف. صوّر الآن وجه البطاقة لقراءة رقم التعريف.", "needBack": "تمت قراءة رقم التعريف. صوّر الآن خلف البطاقة (الأسطر السفلية).", "done": "تمت القراءة. راجع المعلومات واكتب رقم الحساب ثم اضغط إضافة.", "frame": "ضع البطاقة داخل الإطار الأصفر وثبّت الهاتف…", "ocrFail": "تعذّر تشغيل قارئ النصوص. تحقق من الإنترنت ثم أعد المحاولة.", "place": "ضع وجه البطاقة داخل الإطار، ثم اقلبها.", "noCam": "الكاميرا المباشرة غير متاحة هنا. استعمل زر «التقاط صورة للوجه».", "reading": "جارٍ قراءة الصورة…", "unread": "لم أستطع القراءة. صوّر عن قرب بإضاءة جيدة، أو اكتب يدوياً.", "readFail": "تعذّرت القراءة: {0}", "empty": "كل الخانات فارغة.", "dup": "هذا الرقم مسجل من قبل.", "added": "تمت الإضافة. العدد الكلي: {0}", "noRows": "الجدول فارغ.", "email": "البريد الإلكتروني", "pw": "كلمة المرور (6 أحرف على الأقل)", "signin": "تسجيل الدخول", "signup": "إنشاء حساب جديد", "google": "المتابعة بحساب Google", "forgot": "نسيت كلمة المرور؟", "signout": "تسجيل الخروج", "delacc": "حذف الحساب", "sent": "إذا كان البريد مسجلاً فستصلك رسالة لتغيير كلمة المرور.", "eEmail": "البريد الإلكتروني غير صالح.", "eWrong": "البريد أو كلمة المرور غير صحيحة.", "eUsed": "هذا البريد مسجل من قبل.", "eWeak": "كلمة المرور قصيرة.", "eRecent": "للحذف: سجّل الخروج ثم الدخول وأعد المحاولة.", "eNet": "تعذّر الاتصال. تحقق من الإنترنت.", "eOther": "تعذّرت العملية: {0}", "type": "نوع الوثيقة", "tId": "بطاقة التعريف", "tLic": "رخصة السياقة", "tPass": "جواز السفر", "licNo": "رقم الرخصة", "passNo": "رقم الجواز", "iLic": "صوّر الوجه الأمامي لرخصة السياقة، وتحقق من المعلومات قبل إضافتها. رقم الحساب يُكتب يدوياً.", "iPass": "صوّر صفحة المعلومات في جواز السفر مع السطرين السفليين. رقم الحساب يُكتب يدوياً.", "fLic": "وجه الرخصة", "bLic": "خلف الرخصة", "fPass": "صفحة المعلومات", "check": "تمت القراءة. تحقق من المعلومات ثم أضفها.", "more": "بعض المعلومات ناقصة. أعد التصوير أو أكملها يدوياً.", "docNo": "رقم الوثيقة", "req": "أكمل الحقول الإلزامية: {0}"}, "fr": {"title": "Scanner d’identité algérienne", "h1": "Scanner du numéro d’identification national", "intro": "Photographiez le recto puis le verso de la carte. Le numéro de compte se saisit à la main.", "start": "Activer la caméra", "scan": "Scanner une carte", "front": "Recto de la carte", "back": "Verso de la carte", "file": "Photographier le recto", "pick": "Choisir une photo du recto", "backFile": "Photographier le verso", "backPick": "Choisir une photo du verso", "raw": "Texte lu sur l’image (version 6)", "num": "Numéro d’identification national", "last": "Nom", "first": "Prénom", "birth": "Date de naissance", "card": "Numéro de carte", "account": "Numéro de compte", "add": "Ajouter au tableau", "id": "N° d’identification", "date": "Date d’enregistrement", "export": "Télécharger le fichier Excel", "clear": "Effacer le tableau", "confirm": "Appuyez encore pour confirmer", "del": "Supprimer", "sheet": "Cartes", "saveFail": "Enregistrement impossible dans le navigateur. Téléchargez le fichier Excel maintenant.", "loading": "Chargement du lecteur de texte (Internet requis la première fois)…", "pass": "Lecture de l’image… essai {0} sur {1}", "needFront": "Verso lu. Photographiez maintenant le recto pour lire le numéro d’identification.", "needBack": "Numéro lu. Photographiez maintenant le verso (lignes du bas).", "done": "Lecture terminée. Vérifiez, saisissez le numéro de compte puis appuyez sur Ajouter.", "frame": "Placez la carte dans le cadre jaune et tenez le téléphone immobile…", "ocrFail": "Le lecteur de texte n’a pas démarré. Vérifiez Internet et réessayez.", "place": "Placez le recto dans le cadre, puis retournez la carte.", "noCam": "Caméra en direct indisponible. Utilisez « Photographier le recto ».", "reading": "Lecture de l’image…", "unread": "Lecture impossible. Photographiez de près avec un bon éclairage, ou saisissez à la main.", "readFail": "Échec de la lecture : {0}", "empty": "Tous les champs sont vides.", "dup": "Ce numéro est déjà enregistré.", "added": "Ajouté. Total : {0}", "noRows": "Le tableau est vide.", "email": "Adresse e-mail", "pw": "Mot de passe (6 caractères minimum)", "signin": "Se connecter", "signup": "Créer un compte", "google": "Continuer avec Google", "forgot": "Mot de passe oublié ?", "signout": "Se déconnecter", "delacc": "Supprimer le compte", "sent": "Si cette adresse est inscrite, vous recevrez un e-mail de réinitialisation.", "eEmail": "Adresse e-mail invalide.", "eWrong": "E-mail ou mot de passe incorrect.", "eUsed": "Cette adresse est déjà inscrite.", "eWeak": "Mot de passe trop court.", "eRecent": "Pour supprimer : déconnectez-vous, reconnectez-vous puis réessayez.", "eNet": "Connexion impossible. Vérifiez Internet.", "eOther": "L’opération a échoué : {0}", "type": "Type de document", "tId": "Carte d'identité", "tLic": "Permis de conduire", "tPass": "Passeport", "licNo": "Numéro du permis", "passNo": "Numéro du passeport", "iLic": "Photographiez le recto du permis et vérifiez les informations avant de les ajouter. Le numéro de compte se saisit à la main.", "iPass": "Photographiez la page d'identité du passeport avec les deux lignes du bas. Le numéro de compte se saisit à la main.", "fLic": "Recto du permis", "bLic": "Verso du permis", "fPass": "Page d'identité", "check": "Lecture terminée. Vérifiez puis ajoutez.", "more": "Il manque des informations. Reprenez la photo ou complétez à la main.", "docNo": "Numéro du document", "req": "Remplissez les champs obligatoires : {0}"}, "en": {"title": "Algerian ID scanner", "h1": "National ID number scanner", "intro": "Photograph the front of the card, then the back. Type the account number by hand.", "start": "Start camera", "scan": "Scan a card", "front": "Card front", "back": "Card back", "file": "Take a photo of the front", "pick": "Choose a front photo", "backFile": "Take a photo of the back", "backPick": "Choose a back photo", "raw": "Text read from the image (version 6)", "num": "National ID number", "last": "Last name", "first": "First name", "birth": "Date of birth", "card": "Card number", "account": "Account number", "add": "Add to table", "id": "ID number", "date": "Registered on", "export": "Download Excel file", "clear": "Clear table", "confirm": "Tap again to confirm", "del": "Delete", "sheet": "Cards", "saveFail": "Could not save in the browser. Download the Excel file now.", "loading": "Loading the text reader (internet needed the first time)…", "pass": "Reading image… attempt {0} of {1}", "needFront": "Back read. Now photograph the front to read the ID number.", "needBack": "ID number read. Now photograph the back (bottom lines).", "done": "Done. Check the details, type the account number, then tap Add.", "frame": "Put the card inside the yellow frame and hold the phone still…", "ocrFail": "The text reader failed to start. Check your internet and try again.", "place": "Put the front inside the frame, then flip the card.", "noCam": "Live camera unavailable. Use “Take a photo of the front”.", "reading": "Reading image…", "unread": "Could not read it. Take a closer, well-lit photo, or type it in.", "readFail": "Reading failed: {0}", "empty": "All fields are empty.", "dup": "This number is already registered.", "added": "Added. Total: {0}", "noRows": "The table is empty.", "email": "Email", "pw": "Password (at least 6 characters)", "signin": "Sign in", "signup": "Create account", "google": "Continue with Google", "forgot": "Forgot password?", "signout": "Sign out", "delacc": "Delete account", "sent": "If this email is registered, you will receive a reset message.", "eEmail": "Invalid email address.", "eWrong": "Wrong email or password.", "eUsed": "This email is already registered.", "eWeak": "Password is too short.", "eRecent": "To delete: sign out, sign in again, then retry.", "eNet": "Could not connect. Check your internet.", "eOther": "Something went wrong: {0}", "type": "Document type", "tId": "ID card", "tLic": "Driving licence", "tPass": "Passport", "licNo": "Licence number", "passNo": "Passport number", "iLic": "Photograph the front of the licence, and check the details before adding them. Type the account number by hand.", "iPass": "Photograph the passport data page, including the two bottom lines. Type the account number by hand.", "fLic": "Licence front", "bLic": "Licence back", "fPass": "Data page", "check": "Done reading. Check the details, then add.", "more": "Some details are missing. Retake the photo or fill them in.", "docNo": "Document number", "req": "Fill in the required fields: {0}"}};
+const T={"ar": {"title": "ماسح رقم التعريف الجزائري", "h1": "ماسح رقم التعريف الوطني", "intro": "صوّر وجه البطاقة ثم خلفها. رقم الحساب يُكتب يدوياً.", "start": "تشغيل الكاميرا", "scan": "مسح بطاقة", "front": "وجه البطاقة", "back": "خلف البطاقة", "file": "التقاط صورة للوجه", "pick": "اختيار صورة الوجه من الهاتف", "backFile": "التقاط صورة للخلف", "backPick": "اختيار صورة الخلف من الهاتف", "raw": "النص المقروء من الصورة (الإصدار 7)", "num": "رقم التعريف الوطني", "last": "اللقب", "first": "الاسم", "birth": "تاريخ الميلاد", "card": "رقم البطاقة", "account": "رقم الحساب", "add": "إضافة إلى الجدول", "id": "رقم التعريف", "date": "تاريخ التسجيل", "export": "تنزيل ملف Excel", "clear": "مسح الجدول", "confirm": "اضغط مرة أخرى للتأكيد", "del": "حذف", "sheet": "البطاقات", "saveFail": "تعذّر الحفظ في المتصفح، نزّل ملف Excel الآن.", "loading": "جارٍ تحميل قارئ النصوص (أول مرة تحتاج إنترنت)…", "pass": "جارٍ قراءة الصورة… محاولة {0} من {1}", "needFront": "تمت قراءة الخلف. صوّر الآن وجه البطاقة لقراءة رقم التعريف.", "needBack": "تمت قراءة رقم التعريف. صوّر الآن خلف البطاقة (الأسطر السفلية).", "done": "تمت القراءة. راجع المعلومات واكتب رقم الحساب ثم اضغط إضافة.", "frame": "ضع البطاقة داخل الإطار الأصفر وثبّت الهاتف…", "ocrFail": "تعذّر تشغيل قارئ النصوص. تحقق من الإنترنت ثم أعد المحاولة.", "place": "ضع وجه البطاقة داخل الإطار، ثم اقلبها.", "noCam": "الكاميرا المباشرة غير متاحة هنا. استعمل زر «التقاط صورة للوجه».", "reading": "جارٍ قراءة الصورة…", "unread": "لم أستطع القراءة. صوّر عن قرب بإضاءة جيدة، أو اكتب يدوياً.", "readFail": "تعذّرت القراءة: {0}", "empty": "كل الخانات فارغة.", "dup": "هذا الرقم مسجل من قبل.", "added": "تمت الإضافة. العدد الكلي: {0}", "noRows": "الجدول فارغ.", "email": "البريد الإلكتروني", "pw": "كلمة المرور (6 أحرف على الأقل)", "signin": "تسجيل الدخول", "signup": "إنشاء حساب جديد", "google": "المتابعة بحساب Google", "forgot": "نسيت كلمة المرور؟", "signout": "تسجيل الخروج", "delacc": "حذف الحساب", "sent": "إذا كان البريد مسجلاً فستصلك رسالة لتغيير كلمة المرور.", "eEmail": "البريد الإلكتروني غير صالح.", "eWrong": "البريد أو كلمة المرور غير صحيحة.", "eUsed": "هذا البريد مسجل من قبل.", "eWeak": "كلمة المرور قصيرة.", "eRecent": "للحذف: سجّل الخروج ثم الدخول وأعد المحاولة.", "eNet": "تعذّر الاتصال. تحقق من الإنترنت.", "eOther": "تعذّرت العملية: {0}", "type": "نوع الوثيقة", "tId": "بطاقة التعريف", "tLic": "رخصة السياقة", "tPass": "جواز السفر", "licNo": "رقم الرخصة", "passNo": "رقم الجواز", "iLic": "صوّر الوجه الأمامي لرخصة السياقة، وتحقق من المعلومات قبل إضافتها. رقم الحساب يُكتب يدوياً.", "iPass": "صوّر صفحة المعلومات في جواز السفر مع السطرين السفليين. رقم الحساب يُكتب يدوياً.", "fLic": "وجه الرخصة", "bLic": "خلف الرخصة", "fPass": "صفحة المعلومات", "check": "تمت القراءة. تحقق من المعلومات ثم أضفها.", "more": "بعض المعلومات ناقصة. أعد التصوير أو أكملها يدوياً.", "docNo": "رقم الوثيقة", "req": "أكمل الحقول الإلزامية: {0}"}, "fr": {"title": "Scanner d’identité algérienne", "h1": "Scanner du numéro d’identification national", "intro": "Photographiez le recto puis le verso de la carte. Le numéro de compte se saisit à la main.", "start": "Activer la caméra", "scan": "Scanner une carte", "front": "Recto de la carte", "back": "Verso de la carte", "file": "Photographier le recto", "pick": "Choisir une photo du recto", "backFile": "Photographier le verso", "backPick": "Choisir une photo du verso", "raw": "Texte lu sur l’image (version 7)", "num": "Numéro d’identification national", "last": "Nom", "first": "Prénom", "birth": "Date de naissance", "card": "Numéro de carte", "account": "Numéro de compte", "add": "Ajouter au tableau", "id": "N° d’identification", "date": "Date d’enregistrement", "export": "Télécharger le fichier Excel", "clear": "Effacer le tableau", "confirm": "Appuyez encore pour confirmer", "del": "Supprimer", "sheet": "Cartes", "saveFail": "Enregistrement impossible dans le navigateur. Téléchargez le fichier Excel maintenant.", "loading": "Chargement du lecteur de texte (Internet requis la première fois)…", "pass": "Lecture de l’image… essai {0} sur {1}", "needFront": "Verso lu. Photographiez maintenant le recto pour lire le numéro d’identification.", "needBack": "Numéro lu. Photographiez maintenant le verso (lignes du bas).", "done": "Lecture terminée. Vérifiez, saisissez le numéro de compte puis appuyez sur Ajouter.", "frame": "Placez la carte dans le cadre jaune et tenez le téléphone immobile…", "ocrFail": "Le lecteur de texte n’a pas démarré. Vérifiez Internet et réessayez.", "place": "Placez le recto dans le cadre, puis retournez la carte.", "noCam": "Caméra en direct indisponible. Utilisez « Photographier le recto ».", "reading": "Lecture de l’image…", "unread": "Lecture impossible. Photographiez de près avec un bon éclairage, ou saisissez à la main.", "readFail": "Échec de la lecture : {0}", "empty": "Tous les champs sont vides.", "dup": "Ce numéro est déjà enregistré.", "added": "Ajouté. Total : {0}", "noRows": "Le tableau est vide.", "email": "Adresse e-mail", "pw": "Mot de passe (6 caractères minimum)", "signin": "Se connecter", "signup": "Créer un compte", "google": "Continuer avec Google", "forgot": "Mot de passe oublié ?", "signout": "Se déconnecter", "delacc": "Supprimer le compte", "sent": "Si cette adresse est inscrite, vous recevrez un e-mail de réinitialisation.", "eEmail": "Adresse e-mail invalide.", "eWrong": "E-mail ou mot de passe incorrect.", "eUsed": "Cette adresse est déjà inscrite.", "eWeak": "Mot de passe trop court.", "eRecent": "Pour supprimer : déconnectez-vous, reconnectez-vous puis réessayez.", "eNet": "Connexion impossible. Vérifiez Internet.", "eOther": "L’opération a échoué : {0}", "type": "Type de document", "tId": "Carte d'identité", "tLic": "Permis de conduire", "tPass": "Passeport", "licNo": "Numéro du permis", "passNo": "Numéro du passeport", "iLic": "Photographiez le recto du permis et vérifiez les informations avant de les ajouter. Le numéro de compte se saisit à la main.", "iPass": "Photographiez la page d'identité du passeport avec les deux lignes du bas. Le numéro de compte se saisit à la main.", "fLic": "Recto du permis", "bLic": "Verso du permis", "fPass": "Page d'identité", "check": "Lecture terminée. Vérifiez puis ajoutez.", "more": "Il manque des informations. Reprenez la photo ou complétez à la main.", "docNo": "Numéro du document", "req": "Remplissez les champs obligatoires : {0}"}, "en": {"title": "Algerian ID scanner", "h1": "National ID number scanner", "intro": "Photograph the front of the card, then the back. Type the account number by hand.", "start": "Start camera", "scan": "Scan a card", "front": "Card front", "back": "Card back", "file": "Take a photo of the front", "pick": "Choose a front photo", "backFile": "Take a photo of the back", "backPick": "Choose a back photo", "raw": "Text read from the image (version 7)", "num": "National ID number", "last": "Last name", "first": "First name", "birth": "Date of birth", "card": "Card number", "account": "Account number", "add": "Add to table", "id": "ID number", "date": "Registered on", "export": "Download Excel file", "clear": "Clear table", "confirm": "Tap again to confirm", "del": "Delete", "sheet": "Cards", "saveFail": "Could not save in the browser. Download the Excel file now.", "loading": "Loading the text reader (internet needed the first time)…", "pass": "Reading image… attempt {0} of {1}", "needFront": "Back read. Now photograph the front to read the ID number.", "needBack": "ID number read. Now photograph the back (bottom lines).", "done": "Done. Check the details, type the account number, then tap Add.", "frame": "Put the card inside the yellow frame and hold the phone still…", "ocrFail": "The text reader failed to start. Check your internet and try again.", "place": "Put the front inside the frame, then flip the card.", "noCam": "Live camera unavailable. Use “Take a photo of the front”.", "reading": "Reading image…", "unread": "Could not read it. Take a closer, well-lit photo, or type it in.", "readFail": "Reading failed: {0}", "empty": "All fields are empty.", "dup": "This number is already registered.", "added": "Added. Total: {0}", "noRows": "The table is empty.", "email": "Email", "pw": "Password (at least 6 characters)", "signin": "Sign in", "signup": "Create account", "google": "Continue with Google", "forgot": "Forgot password?", "signout": "Sign out", "delacc": "Delete account", "sent": "If this email is registered, you will receive a reset message.", "eEmail": "Invalid email address.", "eWrong": "Wrong email or password.", "eUsed": "This email is already registered.", "eWeak": "Password is too short.", "eRecent": "To delete: sign out, sign in again, then retry.", "eNet": "Could not connect. Check your internet.", "eOther": "Something went wrong: {0}", "type": "Document type", "tId": "ID card", "tLic": "Driving licence", "tPass": "Passport", "licNo": "Licence number", "passNo": "Passport number", "iLic": "Photograph the front of the licence, and check the details before adding them. Type the account number by hand.", "iPass": "Photograph the passport data page, including the two bottom lines. Type the account number by hand.", "fLic": "Licence front", "bLic": "Licence back", "fPass": "Data page", "check": "Done reading. Check the details, then add.", "more": "Some details are missing. Retake the photo or fill them in.", "docNo": "Document number", "req": "Fill in the required fields: {0}"}};
 let lang='ar', msg;
 try{const l=localStorage.getItem('lang');if(T[l])lang=l}catch(e){}
 const t=(k,...a)=>k?T[lang][k].replace(/\{(\d)\}/g,(_,i)=>a[i]):'';
@@ -248,21 +253,23 @@ async function read(image,side){
     worker=await Tesseract.createWorker('eng');
   }
   const type=$('doc').value;
-  const need=side&&{id:{front:['num','card'],back:['last','first','card']},licence:{front:['num','card','last','first','birth']},passport:{front:['num','card','last','first']}}[type][side];
+  let need=side&&{id:{front:['num','card'],back:['last','first','card']},licence:{front:['num','card','last','first','birth']},passport:{front:['num','card','last','first']}}[type][side];
+  if(need&&!isDZ())need=['card','last','first','birth'];
   const gray=need?await clean(image):image;
   const votes={};
-  const passes=need&&type==='passport'?[[image,'11'],[image,'3'],[gray,'11'],[gray,'3'],[gray,'6']]:need&&type==='licence'?[[await redCopy(image,90),'11'],[await redCopy(image,120),'11'],[await redCopy(image),'11'],[gray,'11'],[gray,'3']]:need?[[gray,'3'],[gray,'11'],[image,'3'],[image,'11'],[gray,'6']]:[[image,'3']];
+  const passes=need&&!isDZ()?[[gray,'6'],[gray,'3'],[image,'11'],[image,'3']]:need&&type==='passport'?[[image,'11'],[image,'3'],[gray,'11'],[gray,'3'],[gray,'6']]:need&&type==='licence'?[[await redCopy(image,90),'11'],[await redCopy(image,120),'11'],[await redCopy(image),'11'],[gray,'11'],[gray,'3']]:need?[[gray,'3'],[gray,'11'],[image,'3'],[image,'11'],[gray,'6']]:[[image,'3']];
   let all='', data={};
   for(const [i,[src,mode]] of passes.entries()){
     if(need)say('pass',i+1,passes.length);
     await worker.setParameters({tessedit_pageseg_mode:mode});
     const text=(await worker.recognize(src)).data.text;
     all+=text+'\n';
-    const found=parsers[type](text), id=findId(text), year=unknownBirth(text);
+    const found=isDZ()?parsers[type](text):type==='licence'?parseWorldLicence(text):parseWorld(text);
+    const id=isDZ()?findId(text):'', year=isDZ()?unknownBirth(text):'';
     if(year)found.birth=year;
     if(id)found.num=id;
-    data={...(type==='id'?parsePrinted(all):{}),...found,...data};
-    if(type==='passport'){
+    data={...(isDZ()&&type==='id'?parsePrinted(all):{}),...found,...data};
+    if(isDZ()&&type==='passport'){
       for(const [k,v] of Object.entries(found)){const n=votes[k]||(votes[k]={});n[v]=(n[v]||0)+1;data[k]=Object.keys(n).reduce((a,b)=>n[b]>n[a]?b:a)}
     }
     else if(need&&need.every(k=>data[k]))break;
@@ -276,11 +283,11 @@ function got(data){
   Object.entries(data).forEach(([k,v])=>{if(v)$(k).value=v});
   if(navigator.vibrate)navigator.vibrate(100);
   const front=$('num').value, back=$('card').value&&$('birth').value&&$('last').value;
-  if($('doc').value==='id'){
+  if(isDZ()&&$('doc').value==='id'){
     say(!front?'needFront':!back?'needBack':'done');
     return Boolean(front&&back);
   }
-  const full=['num','card','last','first','birth'].every(k=>$(k).value);
+  const full=[...(isDZ()?['num']:[]),'card','last','first','birth'].every(k=>$(k).value);
   say(full?'check':'more');
   return full;
 }
@@ -333,10 +340,11 @@ $('add').onclick=()=>{
   const digits=k=>toLatin($(k).value).replace(/[\s\-]/g,'');
   const id=digits('num'), card=digits('card'), account=digits('account');
   const last=$('last').value.trim(), first=$('first').value.trim(), birth=$('birth').value;
-  const need={num:[id,'num'],last:[last,'last'],first:[first,'first'],birth:[birth,'birth'],card:[card,$('cardLabel').dataset.t]};
+  const need={...(isDZ()?{num:[id,'num']}:{}),last:[last,'last'],first:[first,'first'],birth:[birth,'birth'],card:[card,$('cardLabel').dataset.t]};
   const missing=Object.values(need).filter(([v])=>!v).map(([,k])=>t(k));
   if(missing.length)return say('req',missing.join(lang==='ar'?'، ':', '));
   if(id&&rows.some(r=>r.id===id&&(r.type||'id')===$('doc').value))return say('dup');
+  if(!isDZ()&&rows.some(r=>r.card===card&&r.type===$('doc').value))return say('dup');
   rows.push({type:$('doc').value,id,last,first,birth,card,account,date:new Date().toLocaleString('en-GB')});
   save();render();FIELDS.forEach(k=>$(k).value='');say('added',rows.length);
 };
@@ -356,8 +364,9 @@ $('clear').onclick=()=>{
 };
 function setDoc(){
   const v=$('doc').value, k={id:['intro','front','back','card'],licence:['iLic','fLic','bLic','licNo'],passport:['iPass','fPass','back','passNo']}[v];
+  if(!isDZ()){k[0]={id:'gId',licence:'gLic',passport:'gPass'}[v];if(v==='id')k[3]='docNo'}
   ['intro','frontTitle','backTitle','cardLabel'].forEach((id,i)=>{$(id).dataset.t=k[i];$(id).textContent=t(k[i])});
-  $('backSide').hidden=v!=='id';
+  $('backSide').hidden=!(v==='id'||(v==='licence'&&!isDZ()));
 }
 $('doc').onchange=()=>{armed=false;FIELDS.forEach(k=>$(k).value='');$('raw').textContent='';say();setDoc()};
 function setLang(l){
@@ -371,6 +380,7 @@ function setLang(l){
   if(msg)say(...msg);
   render();
   showErr();
+  fillCountries();
 }
 document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>setLang(b.dataset.lang));
 // ضع هنا إعدادات مشروعك من Firebase Console
@@ -412,23 +422,100 @@ function loadRows(uid){
   }catch(e){}
   render();
 }
+// ===== الدولة =====
+const X={
+ar:{title:'ماسح وثائق الهوية',h1:'ماسح وثائق الهوية',country:'الدولة التي تعمل منها',choose:'اختر الدولة',save:'حفظ الدولة',changeC:'تغيير الدولة',needC:'اختر الدولة أولاً.',gId:'صوّر وجه بطاقة التعريف ثم خلفها (السطور السفلية)، وراجع المعلومات.',gLic:'صوّر رخصة السياقة، وراجع المعلومات أو أكملها يدوياً.',gPass:'صوّر صفحة المعلومات في جواز السفر مع السطرين السفليين.'},
+fr:{title:'Scanner de documents d’identité',h1:'Scanner de documents d’identité',country:'Pays où vous travaillez',choose:'Choisissez un pays',save:'Enregistrer le pays',changeC:'Changer de pays',needC:'Choisissez d’abord un pays.',gId:'Photographiez le recto puis le verso de la carte (lignes du bas) et vérifiez les informations.',gLic:'Photographiez le permis, puis vérifiez ou complétez à la main.',gPass:'Photographiez la page d’identité du passeport avec les deux lignes du bas.'},
+en:{title:'ID document scanner',h1:'ID document scanner',country:'Country you work from',choose:'Choose a country',save:'Save country',changeC:'Change country',needC:'Choose a country first.',gId:'Photograph the front of the ID card, then the back (bottom lines), and check the details.',gLic:'Photograph the licence, then check or complete the details.',gPass:'Photograph the passport data page, including the two bottom lines.'}};
+for(const l in X)Object.assign(T[l],X[l]);
+const CODES_C='AD AE AF AG AL AM AO AR AT AU AZ BA BB BD BE BF BG BH BI BJ BN BO BR BS BT BW BY BZ CA CD CF CG CH CI CL CM CN CO CR CU CV CY CZ DE DJ DK DM DO DZ EC EE EG ER ES ET FI FJ FM FR GA GB GD GE GH GM GN GQ GR GT GW GY HN HR HT HU ID IE IN IQ IR IS IT JM JO JP KE KG KH KI KM KN KP KR KW KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MG MH MK ML MM MN MR MT MU MV MW MX MY MZ NA NE NG NI NL NO NP NR NZ OM PA PE PG PH PK PL PS PT PW PY QA RO RS RU RW SA SB SC SD SE SG SI SK SL SM SN SO SR SS ST SV SY SZ TD TG TH TJ TL TM TN TO TR TT TV TW TZ UA UG US UY UZ VA VC VE VN VU WS XK YE ZA ZM ZW'.split(' ');
+const AR='DZ AE BH EG IQ JO KW LB LY MA MR OM PS QA SA SD SY TN YE'.split(' ');
+const FR='BE BF BI BJ CD CF CG CH CI CM FR GA GN HT LU MC MG ML NE SN TD TG'.split(' ');
+const langOf=c=>AR.includes(c)?'ar':FR.includes(c)?'fr':'en';
+let country='DZ', uid='', pending='';
+const isDZ=()=>country==='DZ';
+function fillCountries(){
+  const sel=$('country'), cur=sel.value;
+  let names;try{names=new Intl.DisplayNames([lang],{type:'region'})}catch(e){}
+  const list=CODES_C.map(c=>[c,names?names.of(c):c]).sort((a,b)=>a[1].localeCompare(b[1],lang));
+  sel.replaceChildren(new Option(t('choose'),''),...list.map(([c,n])=>new Option(n,c)));
+  sel.value=cur;
+}
+function setCountry(c){
+  country=c;$('country').value=c;armed=false;
+  FIELDS.forEach(k=>$(k).value='');$('raw').textContent='';say();setDoc();
+}
+function saveCountry(c){
+  try{localStorage.setItem('country_'+uid,c)}catch(e){}
+  setCountry(c);setLang(langOf(c));
+}
+function openApp(open){
+  $('app').hidden=!open;$('countryBox').hidden=$('saveCountry').hidden=open;
+}
+$('country').onchange=()=>{const c=$('country').value;if(c&&!uid)setLang(langOf(c))};
+$('saveCountry').onclick=()=>{
+  const c=$('country').value;if(!c)return say('needC'),alertC();
+  saveCountry(c);openApp(true);
+};
+const alertC=()=>{$('saveCountry').textContent=t('needC');setTimeout(()=>$('saveCountry').textContent=t('save'),2000)};
+$('changeC').onclick=()=>openApp(false);
+
+// ===== MRZ دولي (ICAO 9303) =====
+const val=c=>c==='<'?0:c>='A'?c.charCodeAt(0)-55:+c;
+const okAll=(v,c)=>[...v].reduce((s,ch,i)=>s+val(ch)*[7,3,1][i%3],0)%10===+num(c);
+function mrzBirth(d){const yy=+d.slice(0,2);return ((yy>new Date().getFullYear()%100?1900:2000)+yy)+'-'+d.slice(2,4)+'-'+d.slice(4,6)}
+function parseWorld(text){
+  const out={}, D='[0-9OQDIZSB]';
+  for(const l of text.toUpperCase().replace(/«/g,'<<').split('\n').map(x=>x.replace(/\s/g,''))){
+    let m=l.match(new RegExp('^([A-Z0-9<]{9})('+D+')[A-Z<]{3}('+D+'{6})('+D+')[MFX<]'));
+    if(m){ // passport / TD2
+      if(okAll(m[1],m[2]))out.card=m[1].replace(/<+$/,'');
+      if(okAll(num(m[3]),m[4]))out.birth=mrzBirth(num(m[3]));
+      continue;
+    }
+    m=l.match(new RegExp('^[IAC][A-Z0-9<][A-Z<]{3}([A-Z0-9<]{9})('+D+')'));
+    if(m&&okAll(m[1],m[2])){out.card=m[1].replace(/<+$/,'');continue}
+    m=l.match(new RegExp('^('+D+'{6})('+D+')[MFX<]'+D+'{7}'));
+    if(m){if(okAll(num(m[1]),m[2]))out.birth=mrzBirth(num(m[1]));continue}
+    m=l.match(/^(?:[PIAC][A-Z<][A-Z<]{3})?([A-Z]+(?:<[A-Z]+)*)<<([A-Z]+(?:<[A-Z]+)*)/);
+    if(m&&l.includes('<<')){out.last=m[1].replace(/</g,' ');out.first=m[2].replace(/</g,' ')}
+  }
+  return out;
+}
+// رخصة بالحقول المرقمة (النموذج الأوروبي): 1 اللقب، 2 الاسم، 3 الميلاد، 5 الرقم
+function parseWorldLicence(text){
+  const out={};
+  for(const l of toLatin(text).split('\n')){
+    let m=l.match(/(?:^|\s)1\s*[.):]\s*([A-Z][A-Z' -]+[A-Z])/);if(m)out.last=m[1];
+    m=l.match(/(?:^|\s)2\s*[.):]\s*([A-Z][A-Za-z' -]+)/);if(m)out.first=m[1].trim();
+    m=l.match(/(?:^|\s)3\s*[.):]\s*(\d\d)[.\/ -](\d\d)[.\/ -]((?:19|20)\d\d)/);if(m)out.birth=m[3]+'-'+m[2]+'-'+m[1];
+    m=l.match(/(?:^|\s)5\s*[.):]\s*([A-Z0-9-]{5,})/);if(m)out.card=m[1];
+  }
+  return out;
+}
 setLang(lang);
 // قبل وضع الإعدادات يبقى التطبيق يعمل كما كان
 if(!firebaseConfig.apiKey.startsWith('PASTE')){
-  $('app').hidden=true;$('auth').hidden=false;
+  $('app').hidden=true;$('auth').hidden=false;$('countryBox').hidden=false;
   if(!window.firebase)note('authMsg','eNet');
   else{
     firebase.initializeApp(firebaseConfig);
     const fa=firebase.auth();
     fa.onAuthStateChanged(u=>{
       reset();clearNote();
-      $('auth').hidden=!!u;$('app').hidden=$('accountBar').hidden=!u;
-      if(u){$('who').textContent=u.email||'';loadRows(u.uid)}else{rows=[];render()}
+      $('auth').hidden=!!u;$('accountBar').hidden=!u;
+      if(u){$('who').textContent=u.email||'';loadRows(u.uid);
+        uid=u.uid;let c='';try{c=localStorage.getItem('country_'+uid)||''}catch(e){}
+        if(c){setCountry(c);openApp(true)}
+        else if(pending){saveCountry(pending);openApp(true)}
+        else openApp(false);
+        pending='';
+      }else{uid='';rows=[];render();$('app').hidden=true;$('countryBox').hidden=false;$('saveCountry').hidden=true}
     });
     const creds=()=>[$('email').value.trim(),$('pw').value];
-    $('signin').onclick=()=>run('authMsg',()=>fa.signInWithEmailAndPassword(...creds()));
-    $('signup').onclick=()=>run('authMsg',()=>fa.createUserWithEmailAndPassword(...creds()));
-    $('google').onclick=()=>run('authMsg',()=>fa.signInWithPopup(new firebase.auth.GoogleAuthProvider()));
+    $('signin').onclick=()=>(pending='',run('authMsg',()=>fa.signInWithEmailAndPassword(...creds())));
+    $('signup').onclick=()=>(pending=$('country').value)?run('authMsg',()=>fa.createUserWithEmailAndPassword(...creds())):note('authMsg','needC');
+    $('google').onclick=()=>(pending=$('country').value,run('authMsg',()=>fa.signInWithPopup(new firebase.auth.GoogleAuthProvider())));
     $('forgot').onclick=()=>run('authMsg',async()=>{fa.languageCode=lang;await fa.sendPasswordResetEmail(creds()[0]);note('authMsg','sent')});
     $('signout').onclick=()=>run('accMsg',()=>fa.signOut());
     let armedDel=false;
