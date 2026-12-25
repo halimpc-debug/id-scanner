@@ -168,16 +168,19 @@ function parsePassport(text){
       const clean=v=>v.replace(/<[<KC]*$/,'').replace(/<+/g,' ').trim();
       out.last=clean(m[1]);out.first=clean(m[2].split('<<')[0]);
     }
-    m=l.match(new RegExp('^([A-Z0-9<]{9})('+D+')DZA('+D+'{6})('+D+')[MF<]'));
-    if(m){
-      // Algerian passport numbers are digits only
-      const no=num(m[1]), d=num(m[3]);
-      if(/^\d{9}$/.test(no)&&checkOk(no,num(m[2])))out.card=no;
-      if(/^\d{6}$/.test(d)&&checkOk(d,num(m[4]))){
-        const yy=+d.slice(0,2), century=yy>new Date().getFullYear()%100?1900:2000;
-        out.birth=(century+yy)+'-'+d.slice(2,4)+'-'+d.slice(4,6);
-      }
+    m=l.match(new RegExp('^('+D+'{9})('+D+')D[Z2]A'));
+    // Algerian passport numbers are digits only
+    if(m&&checkOk(num(m[1]),num(m[2])))out.card=num(m[1]);
+    m=l.match(new RegExp('D[Z2]A('+D+'{6})('+D+')[MF<]'));
+    if(m&&checkOk(num(m[1]),num(m[2]))){
+      const d=num(m[1]), yy=+d.slice(0,2), century=yy>new Date().getFullYear()%100?1900:2000;
+      out.birth=(century+yy)+'-'+d.slice(2,4)+'-'+d.slice(4,6);
     }
+  }
+  // number printed at the top of the page
+  if(!out.card){
+    const p=toLatin(text).match(/D[ZL]A\W{0,3}(\d{9})(?!\d)/);
+    if(p)out.card=p[1];
   }
   return out;
 }
@@ -235,9 +238,10 @@ async function read(image,side){
     worker=await Tesseract.createWorker('eng');
   }
   const type=$('doc').value;
-  const need=side&&{id:{front:['num','card'],back:['last','first','card']},licence:{front:['num','card','last','first','birth']},passport:{front:['num','card','last','first','birth']}}[type][side];
+  const need=side&&{id:{front:['num','card'],back:['last','first','card']},licence:{front:['num','card','last','first','birth']},passport:{front:['num','card','last','first']}}[type][side];
   const gray=need?await clean(image):image;
-  const passes=need&&type==='licence'?[[await redCopy(image,90),'11'],[await redCopy(image,120),'11'],[await redCopy(image),'11'],[gray,'11'],[gray,'3']]:need?[[gray,'3'],[gray,'11'],[image,'3'],[image,'11'],[gray,'6']]:[[image,'3']];
+  const votes={};
+  const passes=need&&type==='passport'?[[image,'11'],[image,'3'],[gray,'11'],[gray,'3'],[gray,'6']]:need&&type==='licence'?[[await redCopy(image,90),'11'],[await redCopy(image,120),'11'],[await redCopy(image),'11'],[gray,'11'],[gray,'3']]:need?[[gray,'3'],[gray,'11'],[image,'3'],[image,'11'],[gray,'6']]:[[image,'3']];
   let all='', data={};
   for(const [i,[src,mode]] of passes.entries()){
     if(need)say('pass',i+1,passes.length);
@@ -247,7 +251,10 @@ async function read(image,side){
     const found=parsers[type](text), id=findId(text);
     if(id)found.num=id;
     data={...(type==='id'?parsePrinted(all):{}),...found,...data};
-    if(need&&need.every(k=>data[k]))break;
+    if(type==='passport'){
+      for(const [k,v] of Object.entries(found)){const n=votes[k]||(votes[k]={});n[v]=(n[v]||0)+1;data[k]=Object.keys(n).reduce((a,b)=>n[b]>n[a]?b:a)}
+    }
+    else if(need&&need.every(k=>data[k]))break;
   }
   $('raw').textContent=all;
   return data;
@@ -262,7 +269,7 @@ function got(data){
     say(!front?'needFront':!back?'needBack':'done');
     return Boolean(front&&back);
   }
-  const full=['num','card','last','first','birth'].every(k=>$(k).value);
+  const full=['num','card','last','first',...($('doc').value==='passport'?[]:['birth'])].every(k=>$(k).value);
   say(full?'check':'more');
   return full;
 }
