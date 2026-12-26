@@ -201,7 +201,7 @@ function startSync(){
   },syncErr);
 }
 // ===== إشعارات الدفع (تصل والتطبيق مغلق) =====
-const VAPID_KEY='PASTE_VAPID_KEY';   // Firebase Console ← Cloud Messaging ← Web Push certificates
+const VAPID_KEY='BC2p6S14Lc5hOt2SLvfvYbdyLdjZuE8KsqjP24qgAt6fEuQ-6qmnsE93lXi4KTpNvzoHLHAcek1mDiDiyuyfsKk';
 const PUSH_URL='PASTE_SCRIPT_URL';   // رابط Google Apps Script المنشور
 const devices=email=>db.collection('pushTokens').doc(email).collection('devices');
 async function registerPush(){
