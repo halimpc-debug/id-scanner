@@ -202,7 +202,7 @@ function startSync(){
 }
 // ===== إشعارات الدفع (تصل والتطبيق مغلق) =====
 const VAPID_KEY='BC2p6S14Lc5hOt2SLvfvYbdyLdjZuE8KsqjP24qgAt6fEuQ-6qmnsE93lXi4KTpNvzoHLHAcek1mDiDiyuyfsKk';
-const PUSH_URL='PASTE_SCRIPT_URL';   // رابط Google Apps Script المنشور
+const PUSH_URL='https://script.google.com/macros/s/AKfycbzE97lNXydIhnPgIAxfM2nYgkZi3cUQkqPZJhHNNVGhUQLxA8sfnFd7KWiBUNef9HQi/exec';   // رابط Google Apps Script المنشور
 const devices=email=>db.collection('pushTokens').doc(email).collection('devices');
 async function registerPush(){
   const u=firebase.auth().currentUser;
