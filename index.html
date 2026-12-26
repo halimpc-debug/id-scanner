@@ -80,6 +80,19 @@ body:has(#creditBottom:not([hidden])){padding-bottom:52px}
 .contact a{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;color:#fff}
 .contact svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
 #toast{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));inset-inline:12px;z-index:30;background:#0b6e5f;color:#fff;padding:14px;border-radius:10px;text-align:center}
+.sendbar{display:flex;gap:8px;margin-top:12px}
+.combo{position:relative;flex:1;min-width:0}
+.combo input{margin:0}
+.combo input::placeholder{opacity:.45}
+.sendbar>button{width:52px;flex:none;margin:0;padding:0;display:grid;place-items:center;background:#1f9d55;color:#fff;border:0}
+.sendbar svg{width:24px;height:24px;fill:currentColor}
+#addrList{position:absolute;top:100%;inset-inline:0;z-index:10;background:var(--card);border:1px solid var(--line);border-radius:0 0 10px 10px;box-shadow:0 6px 14px #0003;max-height:240px;overflow-y:auto}
+#addrList p{margin:10px;font-size:.85rem;opacity:.6;text-align:center}
+.addr{display:flex}
+.addr+.addr,#addrList>button+.addr{border-top:1px solid var(--line)}
+#addrList button{border:0;border-radius:0;margin:0;padding:11px 8px;background:none;font-size:.9rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.addr button:first-child{flex:1;min-width:0;direction:ltr}
+.addr button+button{width:40px;flex:none;opacity:.5}
 </style>
 </head>
 <body>
@@ -128,16 +141,19 @@ body:has(#creditBottom:not([hidden])){padding-bottom:52px}
 <label class="field"><span data-t="account">رقم الحساب</span><input id="account" inputmode="numeric" dir="ltr" autocomplete="off"></label>
 <button class="main" id="add" data-t="add">إضافة إلى الجدول</button>
 
+<div id="toast" role="alert" hidden></div>
+<div class="wrap"><table><thead><tr><th>#</th><th data-t="type">نوع الوثيقة</th><th data-t="last">اللقب</th><th data-t="first">الاسم</th><th data-t="birth">تاريخ الميلاد</th><th data-t="id">رقم التعريف</th><th data-t="docNo">رقم البطاقة</th><th data-t="account">رقم الحساب</th><th data-t="date">تاريخ التسجيل</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+<button id="export" data-t="export">تنزيل ملف Excel</button>
 <div id="shareBox">
-<label class="field"><span data-t="sendTo">البريد الإلكتروني للمتلقي</span><input id="sendEmail" type="email" dir="ltr" autocomplete="off"></label>
-<button type="button" id="sendBtn" data-t="sendBtn">إرسال الجدول</button>
+<div class="sendbar">
+<div class="combo"><input id="sendEmail" type="email" dir="auto" autocomplete="off"><div id="addrList" hidden></div></div>
+<button type="button" id="sendBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l19 9-19 9z"/></svg></button>
+<button type="button" id="addrBtn" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M15 15l6 6" stroke="currentColor" stroke-width="2.5"/></svg></button>
+</div>
 <button type="button" id="verifyBtn" data-t="verifyBtn" hidden>تأكيد بريدي الإلكتروني</button>
 <button type="button" id="notifBtn" data-t="notifBtn">تفعيل الإشعارات</button>
 <p id="shareMsg" role="status"></p>
 </div>
-<div id="toast" role="alert" hidden></div>
-<div class="wrap"><table><thead><tr><th>#</th><th data-t="type">نوع الوثيقة</th><th data-t="last">اللقب</th><th data-t="first">الاسم</th><th data-t="birth">تاريخ الميلاد</th><th data-t="id">رقم التعريف</th><th data-t="docNo">رقم البطاقة</th><th data-t="account">رقم الحساب</th><th data-t="date">تاريخ التسجيل</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
-<button id="export" data-t="export">تنزيل ملف Excel</button>
 <button id="clear" data-t="clear">مسح الجدول</button>
 
 
@@ -269,6 +285,34 @@ async function startInbox(){
     receive();
   },syncErr);
 }
+// ===== العناوين المحفوظة والأخيرة (تبقى على هذا الهاتف لكل حساب) =====
+function mails(){
+  let m={};try{m=JSON.parse(localStorage.getItem('mails_'+uid))||{}}catch(e){}
+  return {saved:m.saved||[],recent:m.recent||[]};
+}
+function keepMails(m){try{localStorage.setItem('mails_'+uid,JSON.stringify(m))}catch(e){}}
+function addRecent(a){const m=mails();m.recent=[a,...m.recent.filter(x=>x!==a)].slice(0,10);keepMails(m)}
+function showAddr(open){
+  $('addrList').hidden=!open;$('addrBtn').setAttribute('aria-expanded',open);
+  if(!open)return;
+  const m=mails(), out=[];
+  const el=(tag,text,click)=>{const x=document.createElement(tag);x.textContent=text;if(click){x.type='button';x.onclick=click}return x};
+  const cur=$('sendEmail').value.trim().toLowerCase();
+  if(/^[^\s@\/]+@[^\s@\/]+\.[^\s@\/]+$/.test(cur)&&!m.saved.includes(cur)&&!m.recent.includes(cur))
+    out.push(el('button',t('saveAddr')+' '+cur,()=>{m.saved.push(cur);keepMails(m);showAddr(true)}));
+  [...new Set([...m.recent,...m.saved])].forEach(a=>{
+    const row=el('div','');row.className='addr';
+    const del=el('button','×',()=>{const n=mails();n.saved=n.saved.filter(x=>x!==a);n.recent=n.recent.filter(x=>x!==a);keepMails(n);showAddr(true)});
+    del.setAttribute('aria-label',t('del'));
+    row.append(el('button',a,()=>{$('sendEmail').value=a;armedSend='';shareSay();showAddr(false)}),del);
+    out.push(row);
+  });
+  $('addrList').replaceChildren(...(out.length?out:[el('p',t('noAddr'))]));
+}
+$('addrBtn').onclick=()=>showAddr($('addrList').hidden);
+$('sendEmail').onclick=()=>showAddr(true);
+$('sendEmail').oninput=()=>showAddr(true);
+document.addEventListener('click',e=>{if(e.target.isConnected&&!e.target.closest('.sendbar'))showAddr(false)});
 $('sendBtn').onclick=async()=>{
   const to=$('sendEmail').value.trim().toLowerCase(), u=me();
   if(!db||!u)return shareSay('syncFail');
@@ -282,6 +326,7 @@ $('sendBtn').onclick=async()=>{
   try{
     for(let i=0;i<list.length;i+=500)await packets(to).add({from:u.email,rows:list.slice(i,i+500),created:Date.now()});
     shareSay('sent',list.length);
+    addRecent(to);showAddr(false);
     sendPush(to,list.length);
   }catch(e){console.warn(e);shareSay('sendFail')}
 };
@@ -709,6 +754,9 @@ function setLang(l){
   document.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lang===l));
   if(sure)$('clear').textContent=t('confirm');
   if(msg)say(...msg);
+  $('sendEmail').placeholder=$('sendEmail').ariaLabel=t('toPh');
+  $('sendBtn').ariaLabel=t('sendBtn');$('addrBtn').ariaLabel=t('savedT');
+  $('addrList').hidden=true;
   $('langSel').value=$('langTop').value=l;
   render();
   showErr();
@@ -766,9 +814,12 @@ ar:{title:'ماسح وثائق الهوية',h1:'ماسح وثائق الهوي�
 fr:{title:'Scanner de documents d’identité',h1:'Scanner de documents d’identité',country:'Pays où vous travaillez',choose:'Choisissez un pays',save:'Enregistrer le pays',changeC:'Changer de pays',needC:'Choisissez d’abord un pays.',gId:'Photographiez le recto puis le verso de la carte (lignes du bas) et vérifiez les informations.',gLic:'Photographiez le permis, puis vérifiez ou complétez à la main.',gPass:'Photographiez la page d’identité du passeport avec les deux lignes du bas.'},
 en:{title:'ID document scanner',h1:'ID document scanner',country:'Country you work from',choose:'Choose a country',save:'Save country',changeC:'Change country',needC:'Choose a country first.',gId:'Photograph the front of the ID card, then the back (bottom lines), and check the details.',gLic:'Photograph the licence, then check or complete the details.',gPass:'Photograph the passport data page, including the two bottom lines.'}};
 for(const l in X)Object.assign(T[l],X[l]);
-Object.assign(T.ar,{"sendTo": "البريد الإلكتروني للمتلقي", "sendBtn": "إرسال الجدول", "verifyBtn": "تأكيد بريدي الإلكتروني", "notifBtn": "تفعيل الإشعارات", "needVerify": "أكد بريدك الإلكتروني أولاً.", "badTo": "اكتب بريداً صحيحاً لحساب آخر.", "sureSend": "اضغط «إرسال» مرة ثانية للإرسال إلى", "sent": "تم إرسال الصفوف:", "sendFail": "تعذّر الإرسال.", "verifySent": "أرسلنا رابط التأكيد. افتحه ثم أعد فتح التطبيق.", "got": "وصلتك معلومات من", "nAdded": "أضيف:", "nSkipped": "مكرر:"});
-Object.assign(T.fr,{"sendTo": "E-mail du destinataire", "sendBtn": "Envoyer le tableau", "verifyBtn": "Vérifier mon e-mail", "notifBtn": "Activer les notifications", "needVerify": "Vérifiez d’abord votre e-mail.", "badTo": "Saisissez l’e-mail valide d’un autre compte.", "sureSend": "Appuyez encore sur « Envoyer » pour envoyer à", "sent": "Lignes envoyées :", "sendFail": "Envoi impossible.", "verifySent": "Lien de vérification envoyé. Ouvrez-le puis relancez l’application.", "got": "Données reçues de", "nAdded": "ajoutées :", "nSkipped": "doublons :"});
-Object.assign(T.en,{"sendTo": "Recipient’s email", "sendBtn": "Send table", "verifyBtn": "Verify my email", "notifBtn": "Enable notifications", "needVerify": "Verify your email first.", "badTo": "Enter a valid email of another account.", "sureSend": "Tap “Send” again to send to", "sent": "Rows sent:", "sendFail": "Could not send.", "verifySent": "Verification link sent. Open it, then reopen the app.", "got": "Data received from", "nAdded": "added:", "nSkipped": "duplicates:"});
+Object.assign(T.ar,{"sendTo": "البريد الإلكتروني للمتلقي", "sendBtn": "إرسال الجدول", "verifyBtn": "تأكيد بريدي الإلكتروني", "notifBtn": "تفعيل الإشعارات", "needVerify": "أكد بريدك الإلكتروني أولاً.", "badTo": "اكتب بريداً صحيحاً لحساب آخر.", "sureSend": "اضغط زر ▶ مرة ثانية للإرسال إلى", "sent": "تم إرسال الصفوف:", "sendFail": "تعذّر الإرسال.", "verifySent": "أرسلنا رابط التأكيد. افتحه ثم أعد فتح التطبيق.", "got": "وصلتك معلومات من", "nAdded": "أضيف:", "nSkipped": "مكرر:"});
+Object.assign(T.fr,{"sendTo": "E-mail du destinataire", "sendBtn": "Envoyer le tableau", "verifyBtn": "Vérifier mon e-mail", "notifBtn": "Activer les notifications", "needVerify": "Vérifiez d’abord votre e-mail.", "badTo": "Saisissez l’e-mail valide d’un autre compte.", "sureSend": "Appuyez encore sur ▶ pour envoyer à", "sent": "Lignes envoyées :", "sendFail": "Envoi impossible.", "verifySent": "Lien de vérification envoyé. Ouvrez-le puis relancez l’application.", "got": "Données reçues de", "nAdded": "ajoutées :", "nSkipped": "doublons :"});
+Object.assign(T.en,{"sendTo": "Recipient’s email", "sendBtn": "Send table", "verifyBtn": "Verify my email", "notifBtn": "Enable notifications", "needVerify": "Verify your email first.", "badTo": "Enter a valid email of another account.", "sureSend": "Tap ▶ again to send to", "sent": "Rows sent:", "sendFail": "Could not send.", "verifySent": "Verification link sent. Open it, then reopen the app.", "got": "Data received from", "nAdded": "added:", "nSkipped": "duplicates:"});
+Object.assign(T.ar,{toPh:'البريد المتلقي',saveAddr:'＋ حفظ',savedT:'العناوين المحفوظة',recentT:'أُرسل إليها مؤخراً',noAddr:'لا توجد عناوين بعد.'});
+Object.assign(T.fr,{toPh:'E-mail du destinataire',saveAddr:'＋ Enregistrer',savedT:'Adresses enregistrées',recentT:'Envois récents',noAddr:'Aucune adresse pour le moment.'});
+Object.assign(T.en,{toPh:'Recipient’s email',saveAddr:'＋ Save',savedT:'Saved addresses',recentT:'Recently sent to',noAddr:'No addresses yet.'});
 T.ar.syncFail='تعذّرت مزامنة الجدول. البيانات محفوظة على هذا الهاتف.';
 T.fr.syncFail='Synchronisation impossible. Les données restent sur ce téléphone.';
 T.en.syncFail='Sync failed. The data is kept on this phone.';
@@ -881,7 +932,7 @@ if(!firebaseConfig.apiKey.startsWith('PASTE')){
       $('auth').hidden=$('langTop').hidden=$('creditBottom').hidden=!!u;$('creditSide').hidden=!u;$('accountBar').hidden=!u;
       if(u){$('who').textContent=u.email||'';loadRows(u.uid);
         uid=u.uid;let c='';try{c=localStorage.getItem('country_'+uid)||''}catch(e){}
-        showProfileFn();startSync();shareSay();$('sendEmail').value='';
+        showProfileFn();startSync();shareSay();$('sendEmail').value='';$('addrList').hidden=true;
         setTimeout(startInbox,0);
         if(c){setCountry(c);openApp(true)}
         else if(pending){saveCountry(pending);openApp(true)}
