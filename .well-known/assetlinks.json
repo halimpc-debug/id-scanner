@@ -1,1 +1,11 @@
-
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "io.github.halimpc_debug.twa",
+    "sha256_cert_fingerprints": [
+      "A0:7F:7D:F7:5B:86:03:1F:00:58:E1:1D:23:C3:DC:4B:D0:7B:13:A3:45:12:75:ED:0C:2E:7D:4F:B3:BC:8C:E4",
+      "39:CC:B0:85:C8:D7:A0:1D:A6:13:5A:32:A8:AB:22:50:67:D0:82:5D:E7:23:DE:67:CE:B4:88:20:EB:D6:29:2D"
+    ]
+  }
+}]
