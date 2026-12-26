@@ -10,6 +10,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
 :root{color-scheme:light dark;--bg:#eef3f1;--card:#fff;--ink:#14302b;--line:#c5d5d0;--accent:#0b6e5f;--on:#fff}
@@ -199,6 +200,40 @@ function startSync(){
     rows=snap.docs.map(d=>({...d.data(),rid:d.id,ok:true})).sort((a,b)=>a.ts-b.ts);save();render();synced=true;receive();
   },syncErr);
 }
+// ===== إشعارات الدفع (تصل والتطبيق مغلق) =====
+const VAPID_KEY='PASTE_VAPID_KEY';   // Firebase Console ← Cloud Messaging ← Web Push certificates
+const PUSH_URL='PASTE_SCRIPT_URL';   // رابط Google Apps Script المنشور
+const devices=email=>db.collection('pushTokens').doc(email).collection('devices');
+async function registerPush(){
+  const u=firebase.auth().currentUser;
+  if(!db||!u||!u.emailVerified||!window.Notification||Notification.permission!=='granted')return;
+  if(VAPID_KEY.startsWith('PASTE')||!firebase.messaging.isSupported())return;
+  try{
+    const reg=await navigator.serviceWorker.ready;
+    const token=await firebase.messaging().getToken({vapidKey:VAPID_KEY,serviceWorkerRegistration:reg});
+    if(token&&firebase.auth().currentUser===u)await devices(u.email).doc(token).set({at:Date.now()});
+  }catch(e){console.warn('push',e)}
+}
+// عند الخروج يُفصل الهاتف عن الحساب حتى لا تصله إشعاراته
+// مهلة 3 ثوانٍ حتى لا يتعطل تسجيل الخروج دون إنترنت
+const unregisterPush=()=>Promise.race([removeToken(),new Promise(r=>setTimeout(r,3000))]);
+async function removeToken(){
+  const u=firebase.auth().currentUser;
+  if(!db||!u||!window.Notification||Notification.permission!=='granted'||!firebase.messaging.isSupported())return;
+  try{
+    const reg=await navigator.serviceWorker.ready;
+    const token=await firebase.messaging().getToken({vapidKey:VAPID_KEY,serviceWorkerRegistration:reg});
+    await devices(u.email).doc(token).delete();
+    await firebase.messaging().deleteToken();
+  }catch(e){console.warn('push',e)}
+}
+async function sendPush(to,count){
+  if(PUSH_URL.startsWith('PASTE'))return;
+  try{
+    const idToken=await firebase.auth().currentUser.getIdToken();
+    await fetch(PUSH_URL,{method:'POST',mode:'no-cors',body:JSON.stringify({idToken,to,count})});
+  }catch(e){console.warn('push',e)}
+}
 // ===== إرسال الجدول بين الحسابات =====
 let synced=false, unsubIn=null, waiting=[], armedSend='';
 const me=()=>firebase.auth().currentUser;
@@ -209,7 +244,7 @@ function notify(text){
   $('toast').textContent=text;$('toast').hidden=false;setTimeout(()=>$('toast').hidden=true,7000);
   if(navigator.vibrate)navigator.vibrate(200);
   if(document.hidden&&window.Notification&&Notification.permission==='granted')
-    navigator.serviceWorker?.getRegistration().then(r=>r&&r.showNotification(t('title'),{body:text})).catch(()=>{});
+    navigator.serviceWorker?.getRegistration().then(r=>r&&r.showNotification(t('title'),{body:text,tag:'inbox'})).catch(()=>{});
 }
 function receive(){
   if(!synced||!waiting.length)return;
@@ -227,6 +262,7 @@ async function startInbox(){
   const u=me();if(!db||!u)return;
   try{await u.reload();await u.getIdToken(true)}catch(e){}
   $('verifyBtn').hidden=u.emailVerified;
+  registerPush();
   if(!u.emailVerified||me()!==u||unsubIn)return;
   unsubIn=packets(u.email).onSnapshot(snap=>{
     snap.docChanges().forEach(c=>{if(c.type==='added'&&!c.doc.metadata.hasPendingWrites)waiting.push(c.doc)});
@@ -246,13 +282,14 @@ $('sendBtn').onclick=async()=>{
   try{
     for(let i=0;i<list.length;i+=500)await packets(to).add({from:u.email,rows:list.slice(i,i+500),created:Date.now()});
     shareSay('sent',list.length);
+    sendPush(to,list.length);
   }catch(e){console.warn(e);shareSay('sendFail')}
 };
 $('verifyBtn').onclick=async()=>{
   try{await me().sendEmailVerification();shareSay('verifySent')}catch(e){shareSay('sendFail')}
 };
 $('notifBtn').hidden=!window.Notification||Notification.permission==='granted';
-$('notifBtn').onclick=async()=>{if(await Notification.requestPermission()==='granted')$('notifBtn').hidden=true};
+$('notifBtn').onclick=async()=>{if(await Notification.requestPermission()==='granted'){$('notifBtn').hidden=true;await registerPush()}};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&uid&&!unsubIn)startInbox()});
 const TYPES={id:'tId',licence:'tLic',passport:'tPass'};
 const values=r=>[t(TYPES[r.type||'id']),r.last,r.first,r.birth,r.id,r.card,r.account,r.date].map(v=>v||'');
@@ -857,8 +894,8 @@ if(!firebaseConfig.apiKey.startsWith('PASTE')){
     $('signup').onclick=()=>(pending=$('country').value)?run('authMsg',()=>fa.createUserWithEmailAndPassword(...creds())):note('authMsg','needC');
     $('google').onclick=()=>(pending=$('country').value,run('authMsg',()=>fa.signInWithPopup(new firebase.auth.GoogleAuthProvider().setCustomParameters({prompt:'select_account'}))));
     $('forgot').onclick=()=>run('authMsg',async()=>{fa.languageCode=lang;await fa.sendPasswordResetEmail(creds()[0]);note('authMsg','sent')});
-    $('signout').onclick=()=>run('accMsg',()=>fa.signOut());
-    $('switchA').onclick=()=>run('accMsg',()=>fa.signOut());
+    $('signout').onclick=()=>run('accMsg',async()=>{await unregisterPush();await fa.signOut()});
+    $('switchA').onclick=()=>run('accMsg',async()=>{await unregisterPush();await fa.signOut()});
     $('saveName').onclick=()=>run('accMsg',async()=>{
       const v=$('newName').value.trim();if(!v)return;
       await fa.currentUser.updateProfile({displayName:v});showProfile();
@@ -887,6 +924,7 @@ if(!firebaseConfig.apiKey.startsWith('PASTE')){
       if(!armedDel){armedDel=true;b.textContent=t('confirm');setTimeout(()=>{armedDel=false;b.textContent=t('delacc')},3000);return}
       armedDel=false;b.textContent=t('delacc');
       run('accMsg',async()=>{const key=rowsKey;
+        await unregisterPush();
         if(db){stopSync();const docs=(await rowsRef(uid).get({source:'server'})).docs;await Promise.all(docs.map(d=>d.ref.delete()))}
         await fa.currentUser.delete();try{localStorage.removeItem(key)}catch(e){}});
     };
