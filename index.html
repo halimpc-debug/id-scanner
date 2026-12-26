@@ -104,10 +104,12 @@ html:not([dir=rtl]) .field.ph input::placeholder{direction:ltr}
 .field.ph.blank>span{width:auto;height:auto;clip-path:none;inset:0;display:grid;place-items:center;opacity:.45;pointer-events:none}
 .field.ph.blank input:not(:focus)::-webkit-datetime-edit{opacity:0}
 .field.ph.blank:focus-within>span{opacity:0}
+#closeCam{position:absolute;z-index:5;top:8px;left:8px;width:44px;height:44px;margin:0;padding:0;border:0;border-radius:50%;background:#000a;color:#fff;font-size:1.8rem;line-height:1}
+.top #backBtn{margin-left:auto}
 </style>
 </head>
 <body>
-<div class="top"><button type="button" id="burger" aria-label="Menu" aria-expanded="false">☰</button><select id="langTop" aria-label="Language / Langue / اللغة"><option value="ar">العربية</option><option value="fr">Français</option><option value="en">English</option></select></div>
+<div class="top"><button type="button" id="burger" aria-label="Menu" aria-expanded="false">☰</button><button type="button" id="backBtn" hidden>→</button><select id="langTop" aria-label="Language / Langue / اللغة"><option value="ar">العربية</option><option value="fr">Français</option><option value="en">English</option></select></div>
 <h1 data-t="h1">ماسح رقم التعريف الوطني</h1>
 <div id="countryBox" hidden>
 <div class="field"><span data-t="country">الدولة التي تعمل منها</span><select id="country" hidden></select></div>
@@ -129,7 +131,7 @@ html:not([dir=rtl]) .field.ph input::placeholder{direction:ltr}
 <label class="field"><span data-t="type">نوع الوثيقة</span><select id="doc"><option value="id" data-t="tId">بطاقة التعريف</option><option value="licence" data-t="tLic">رخصة السياقة</option><option value="passport" data-t="tPass">جواز السفر</option></select></label>
 <p id="intro" data-t="intro">صوّر وجه البطاقة ثم خلفها. رقم الحساب يُكتب يدوياً.</p>
 
-<div class="view" id="view"><video id="video" playsinline muted></video><img id="shot" alt="" hidden><div class="guide" id="guide"><div class="zone" id="zone" hidden></div><div id="chips"></div></div><button type="button" id="flip" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14-4.5L4 9"/><path d="M4 4v5h5"/><path d="M4 13a8 8 0 0 0 14 4.5L20 15"/><path d="M20 20v-5h-5"/></svg></button><button type="button" id="gal" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3z"/><path d="M3 17l5-5 4 4 3-3 6 6"/><circle cx="16" cy="9" r="1.5"/></svg></button></div>
+<div class="view" id="view"><video id="video" playsinline muted></video><img id="shot" alt="" hidden><div class="guide" id="guide"><div class="zone" id="zone" hidden></div><div id="chips"></div></div><button type="button" id="closeCam" aria-label="×">×</button><button type="button" id="flip" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14-4.5L4 9"/><path d="M4 4v5h5"/><path d="M4 13a8 8 0 0 0 14 4.5L20 15"/><path d="M20 20v-5h-5"/></svg></button><button type="button" id="gal" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3z"/><path d="M3 17l5-5 4 4 3-3 6 6"/><circle cx="16" cy="9" r="1.5"/></svg></button></div>
 <button class="main" id="start" data-t="start" hidden>تشغيل الكاميرا</button>
 <h2 id="frontTitle" data-t="front">وجه البطاقة</h2>
 <div class="act"><label class="btn cam"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg><span class="sr" data-t="file">التقاط صورة</span><input id="file" type="file" accept="image/*" capture="environment" hidden></label><span data-t="file" aria-hidden="true">التقاط صورة</span></div>
@@ -707,6 +709,16 @@ $('flip').onclick=async()=>{
   const next=side==='back'?'front':'back';
   await openCam(next);if(!noLive)say(next==='back'?'sideB':'sideF');
 };
+$('closeCam').onclick=()=>{stopCam();say()};
+// زر الرجوع: يغلق آخر شيء مفتوح، وإلا يصعد إلى أعلى الصفحة
+$('backBtn').onclick=()=>{
+  let c='';try{c=localStorage.getItem('country_'+uid)||''}catch(e){}
+  if(!$('drawer').hidden)menu(false);
+  else if(!$('addrList').hidden)showAddr(false);
+  else if($('view').style.display==='block'){stopCam();say()}
+  else if($('app').hidden&&c){setCountry(c);openApp(true)}
+  else scrollTo({top:0,behavior:'smooth'});
+};
 $('gal').onclick=()=>$(side==='back'?'backPick':'pick').click();
 $('start').onclick=()=>{FIELDS.forEach(k=>$(k).value='');openCam('front')};
 // زر الكاميرا يفتح القراءة التلقائية، وإن تعذّرت تُفتح كاميرا الهاتف
@@ -788,6 +800,8 @@ function setLang(l){
   showErr();
   fillCountries();
   hints();
+  $('backBtn').textContent=l==='ar'?'→':'←';
+  $('backBtn').ariaLabel={ar:'رجوع',fr:'Retour',en:'Back'}[l];
 }
 $('langSel').onchange=$('langTop').onchange=e=>{chosen=e.target.value;try{localStorage.setItem('langChoice',chosen)}catch(x){}setLang(chosen)};
 window.addEventListener('languagechange',()=>{if(!chosen)setLang(phoneLang())});
@@ -959,7 +973,7 @@ if(!firebaseConfig.apiKey.startsWith('PASTE')){
     const fa=firebase.auth();
     fa.onAuthStateChanged(u=>{
       reset();clearNote();
-      $('auth').hidden=$('langTop').hidden=$('creditBottom').hidden=!!u;$('creditSide').hidden=!u;$('accountBar').hidden=!u;
+      $('auth').hidden=$('langTop').hidden=$('creditBottom').hidden=!!u;$('creditSide').hidden=!u;$('backBtn').hidden=!u;$('accountBar').hidden=!u;
       if(u){$('who').textContent=u.email||'';loadRows(u.uid);
         uid=u.uid;let c='';try{c=localStorage.getItem('country_'+uid)||''}catch(e){}
         showProfileFn();startSync();shareSay();$('sendEmail').value='';$('addrList').hidden=true;
