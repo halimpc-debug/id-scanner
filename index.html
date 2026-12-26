@@ -109,6 +109,7 @@ html:not([dir=rtl]) .field.ph input::placeholder{direction:ltr}
 .docrow{align-items:flex-end;margin-top:12px}.docrow .field{flex:1;min-width:0;margin:0}html:not([dir=rtl]) .docrow{flex-direction:row-reverse}
 #frontTitle,#backTitle{display:none!important}
 #app:not(:has(.act:not([hidden]) #backPick)):has(#doc option[value="id"]:checked) .act:has(#backFile){display:none}
+#cOk:disabled{opacity:.45}
 </style>
 </head>
 <body>
@@ -1029,6 +1030,32 @@ if(!firebaseConfig.apiKey.startsWith('PASTE')){
   }
 }
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+<dialog id="consent" style="max-width:min(92vw,26rem);border:1px solid var(--line);border-radius:14px;padding:18px;background:var(--card);color:var(--ink)">
+<select id="cLang" aria-label="Language"><option value="ar">العربية</option><option value="fr">Français</option><option value="en">English</option></select>
+<h2 id="cTitle"></h2><p id="cText"></p><p><a id="cLink" target="_blank" rel="noopener" style="color:inherit"></a></p>
+<label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="cBox" style="width:22px;height:22px;margin:0;flex:none"><span id="cAgree"></span></label>
+<button type="button" class="main" id="cOk" disabled></button>
+</dialog>
+<script>
+(()=>{const $=i=>document.getElementById(i),KEY='privacyOk';
+let ok;try{ok=localStorage.getItem(KEY)}catch(e){}
+if(ok)return;
+const C={ar:['سياسة الخصوصية','قبل استعمال التطبيق، اقرأ سياسة الخصوصية. يعالج التطبيق معلومات الوثائق التي تصوّرها، ويجب استعماله لأغراض قانونية وبموافقة أصحابها.','قراءة سياسة الخصوصية','قرأت سياسة الخصوصية وأوافق عليها','موافق ومتابعة'],
+fr:['Politique de confidentialité','Avant d’utiliser l’application, lisez la politique de confidentialité. L’application traite les informations des documents photographiés et doit être utilisée à des fins légales, avec le consentement de leurs titulaires.','Lire la politique de confidentialité','J’ai lu et j’accepte la politique de confidentialité','Accepter et continuer'],
+en:['Privacy policy','Before using the app, read the privacy policy. The app processes information from the documents you photograph and must be used lawfully, with the holders’ consent.','Read the privacy policy','I have read and accept the privacy policy','Agree and continue']};
+const d=$('consent');
+const paint=()=>{const l=C[document.documentElement.lang]?document.documentElement.lang:'ar';
+['cTitle','cText','cLink','cAgree','cOk'].forEach((id,i)=>$(id).textContent=C[l][i]);
+d.dir=l==='ar'?'rtl':'ltr';$('cLang').value=l;$('cLink').href='privacy.html?lang='+l};
+new MutationObserver(paint).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+$('cLang').onchange=()=>{const s=$('langTop');s.value=$('cLang').value;s.dispatchEvent(new Event('change',{bubbles:true}))};
+$('cBox').onchange=()=>$('cOk').disabled=!$('cBox').checked;
+let done=false;
+d.addEventListener('cancel',e=>e.preventDefault());
+d.addEventListener('close',()=>{if(!done)d.showModal()});
+$('cOk').onclick=()=>{done=true;try{localStorage.setItem(KEY,new Date().toISOString())}catch(e){}d.close()};
+paint();d.showModal()})();
 </script>
 </body>
 </html>
