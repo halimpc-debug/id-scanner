@@ -106,6 +106,9 @@ html:not([dir=rtl]) .field.ph input::placeholder{direction:ltr}
 .field.ph.blank:focus-within>span{opacity:0}
 #closeCam{position:absolute;z-index:5;top:8px;left:8px;width:44px;height:44px;margin:0;padding:0;border:0;border-radius:50%;background:#000a;color:#fff;font-size:1.8rem;line-height:1}
 .top #backBtn{margin-left:auto}
+.docrow{align-items:flex-end;margin-top:12px}.docrow .field{flex:1;min-width:0;margin:0}html:not([dir=rtl]) .docrow{flex-direction:row-reverse}
+#frontTitle,#backTitle{display:none!important}
+#app:not(:has(.act:not([hidden]) #backPick)):has(#doc option[value="id"]:checked) .act:has(#backFile){display:none}
 </style>
 </head>
 <body>
@@ -128,19 +131,18 @@ html:not([dir=rtl]) .field.ph input::placeholder{direction:ltr}
 <p id="authMsg" role="alert"></p>
 </div>
 <div id="app">
-<label class="field"><span data-t="type">نوع الوثيقة</span><select id="doc"><option value="id" data-t="tId">بطاقة التعريف</option><option value="licence" data-t="tLic">رخصة السياقة</option><option value="passport" data-t="tPass">جواز السفر</option></select></label>
+<div class="act docrow"><label class="field"><span data-t="type">نوع الوثيقة</span><select id="doc"><option value="id" data-t="tId">بطاقة التعريف</option><option value="licence" data-t="tLic">رخصة السياقة</option><option value="passport" data-t="tPass">جواز السفر</option></select></label><label class="btn cam"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg><span class="sr" data-t="file">التقاط صورة</span><input id="file" type="file" accept="image/*" capture="environment" hidden></label></div>
 <p id="intro" data-t="intro">صوّر وجه البطاقة ثم خلفها. رقم الحساب يُكتب يدوياً.</p>
 
 <div class="view" id="view"><video id="video" playsinline muted></video><img id="shot" alt="" hidden><div class="guide" id="guide"><div class="zone" id="zone" hidden></div><div id="chips"></div></div><button type="button" id="closeCam" aria-label="×">×</button><button type="button" id="flip" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14-4.5L4 9"/><path d="M4 4v5h5"/><path d="M4 13a8 8 0 0 0 14 4.5L20 15"/><path d="M20 20v-5h-5"/></svg></button><button type="button" id="gal" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3z"/><path d="M3 17l5-5 4 4 3-3 6 6"/><circle cx="16" cy="9" r="1.5"/></svg></button></div>
 <button class="main" id="start" data-t="start" hidden>تشغيل الكاميرا</button>
 <h2 id="frontTitle" data-t="front">وجه البطاقة</h2>
-<div class="act"><label class="btn cam"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg><span class="sr" data-t="file">التقاط صورة</span><input id="file" type="file" accept="image/*" capture="environment" hidden></label><span data-t="file" aria-hidden="true">التقاط صورة</span></div>
 <div class="act" hidden><label class="btn cam"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3z"/><path d="M3 17l5-5 4 4 3-3 6 6"/><circle cx="16" cy="9" r="1.5"/></svg><span class="sr" data-t="pick">اختيار صورة الوجه من الهاتف</span><input id="pick" type="file" accept="image/*" hidden></label><span data-t="pick" aria-hidden="true">اختيار صورة الوجه من الهاتف</span></div>
 <button type="button" id="calF" data-t="calF" hidden>ضبط إطارات الوجه</button>
 <label class="btn" hidden id="calImgFBtn"><span data-t="calImgF">ضبط من صورة (الوجه)</span><input id="calImgF" type="file" accept="image/*" hidden></label>
 <div id="backSide"><button type="button" id="calB" data-t="calB" hidden>ضبط إطارات الخلف</button>
 <label class="btn" hidden id="calImgBBtn"><span data-t="calImgB">ضبط من صورة (الخلف)</span><input id="calImgB" type="file" accept="image/*" hidden></label><h2 id="backTitle" data-t="back">خلف البطاقة</h2>
-<div class="act"><label class="btn cam"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg><span class="sr" data-t="backFile">التقاط صورة للخلف</span><input id="backFile" type="file" accept="image/*" capture="environment" hidden></label><span data-t="backFile" aria-hidden="true">التقاط صورة للخلف</span></div>
+<div class="act"><label class="btn cam"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg><span class="sr" data-t="backFile">التقاط صورة للخلف</span><input id="backFile" type="file" accept="image/*" capture="environment" hidden></label></div>
 <div class="act" hidden><label class="btn cam"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3z"/><path d="M3 17l5-5 4 4 3-3 6 6"/><circle cx="16" cy="9" r="1.5"/></svg><span class="sr" data-t="backPick">اختيار صورة الخلف من الهاتف</span><input id="backPick" type="file" accept="image/*" hidden></label><span data-t="backPick" aria-hidden="true">اختيار صورة الخلف من الهاتف</span></div></div>
 <button type="button" class="main" id="calSave" data-t="calSave" hidden>حفظ أماكن الإطارات</button>
 <p id="status" role="status"></p>
